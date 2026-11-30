@@ -413,6 +413,8 @@ void app_net_update()
               } else if (imp.net_is_client) {
                 net_client(imp.net_address, imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
               }
+            } else {
+              app_popup_bottom("Connecting", 0.5);
             }
           } else {
             app_popup_bottom("Disconnected", 2);
@@ -469,6 +471,16 @@ void app_net_update()
 bool app_net_input()
 {
   switch (imp.net_state) {
+    case APP_NET_STATE_DISCONNECTED:
+    case APP_NET_STATE_CONNECTING:
+    case APP_NET_STATE_SYNC_ROM:
+      if (imp.net_is_server) {
+        imp.net_joy1 = imp.pause ? 0 : imp.joy1;
+        mn_input(imp.net_joy1, imp.net_joy2);
+      } else {
+        return false;
+      }
+      break;
     case APP_NET_STATE_SYNC_STATE: return !app_rewind_data(1);
     case APP_NET_STATE_SYNC_WAIT: return false;
     case APP_NET_STATE_PLAY:
