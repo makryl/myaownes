@@ -4,6 +4,12 @@ const keepAliveInterval = 30000;
 const maxBodySize = 4096;
 
 const rooms = new Map();
+const date = new Date();
+
+function getTime() {
+  date.setTime(Date.now());
+  return date.toISOString();
+}
 
 const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -72,6 +78,7 @@ const server = http.createServer((req, res) => {
       }
       const clients = rooms.get(room);
       if (clients) {
+        console.log(`${getTime()} publish ${clients.size} ${room} rooms=${rooms.size} origin=${req.headers.origin}`);
         for (let client of clients) {
           client.write(`data: ${body}\n\n`);
         }
