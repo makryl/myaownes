@@ -241,7 +241,7 @@ SDL_AppResult SDL_AppIterate(void*)
     }
   }
 
-  Uint64 time = SDL_GetPerformanceCounter();
+  u64 time = SDL_GetPerformanceCounter();
   if (imp.last_time == 0) {
     imp.last_time = time;
   }
@@ -249,7 +249,7 @@ SDL_AppResult SDL_AppIterate(void*)
   imp.last_time = time;
 
   if (!imp.pause || imp.net_state == APP_NET_STATE_PLAY) {
-    Uint64 game_frame_time = imp.real_frame_time;
+    u64 game_frame_time = imp.real_frame_time;
     if (imp.fast_forward) {
       game_frame_time *= imp.fast_forward_scale;
       app_popup(">>", 0.5);

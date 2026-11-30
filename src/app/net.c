@@ -24,7 +24,8 @@ enum
   APP_NET_SERVER_INPUT_PACKET_SIZE = 1 + 4 + 4 + APP_NET_INPUT_SIZE * 4,
 };
 
-#define APP_NET_TRACE 0
+#define APP_NET_TRACE 1
+#define APP_NET_TRACE_FFWD_RWND 0
 #define APP_NET_TRACE_INPUT 0
 #define APP_NET_ERROR 1
 
@@ -34,6 +35,12 @@ static const char* app_net_trace_state_name[6] = { "DISCONNECTED", "CONNECTING",
 #define app_net_trace(fmt, ...) printf("NET frame=%-10d  " fmt "\n", mn_frame_num() __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define app_net_trace(fmt, ...) (void)0
+#endif
+
+#if APP_NET_TRACE_FFWD_RWND
+#define app_net_trace_ffwd_rwnd(fmt, ...) app_net_trace(fmt __VA_OPT__(, ) __VA_ARGS__)
+#else
+#define app_net_trace_ffwd_rwnd(fmt, ...) (void)0
 #endif
 
 #if APP_NET_TRACE_INPUT
@@ -311,7 +318,7 @@ static uint app_net_recv_packet(u8* packet, uint packet_size)
         uint local_frame = mn_frame_num();
         if (net_frame > local_frame) {
           uint local_diff = net_frame - local_frame;
-          app_net_trace("ffwd %d", local_diff);
+          app_net_trace_ffwd_rwnd("ffwd %d", local_diff);
           for (uint j = 0; j < local_diff; ++j) {
             app_rewind_save();
             mn_frame_fast();
@@ -322,7 +329,7 @@ static uint app_net_recv_packet(u8* packet, uint packet_size)
           if (local_input == net_input) {
             continue;
           }
-          app_net_trace("rwnd %d", local_diff);
+          app_net_trace_ffwd_rwnd("rwnd %d", local_diff);
           if (!app_rewind_load(local_diff)) {
             app_net_trace("rwnd error");
             imp.net_sync = 0;
@@ -397,10 +404,16 @@ void app_net_update()
           }
           break;
         case APP_NET_STATE_CONNECTING:
-          if (imp.net_is_server) {
-            net_server(imp.net_address, imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
-          } else if (imp.net_is_client) {
-            net_client(imp.net_address, imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
+          if (imp.net_is_server || imp.net_is_client) {
+            u64 time = SDL_GetPerformanceCounter();
+            if (time - imp.net_last_connection_time > imp.perf_freq * APP_NET_RECONNECT_INTERVAL) {
+              imp.net_last_connection_time = time;
+              if (imp.net_is_server) {
+                net_server(imp.net_address, imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
+              } else if (imp.net_is_client) {
+                net_client(imp.net_address, imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
+              }
+            }
           } else {
             app_popup_bottom("Disconnected", 2);
             app_net_state(APP_NET_STATE_DISCONNECTED);
@@ -408,6 +421,7 @@ void app_net_update()
           break;
         case APP_NET_STATE_SYNC_ROM:
         case APP_NET_STATE_SYNC_STATE:
+        case APP_NET_STATE_SYNC_WAIT:
         case APP_NET_STATE_PLAY:
           if (imp.net_is_client) {
             app_rom_unload();
@@ -455,7 +469,7 @@ void app_net_update()
 bool app_net_input()
 {
   switch (imp.net_state) {
-    case APP_NET_STATE_SYNC_STATE:
+    case APP_NET_STATE_SYNC_STATE: return !app_rewind_data(1);
     case APP_NET_STATE_SYNC_WAIT: return false;
     case APP_NET_STATE_PLAY:
       if (imp.net_is_server) {

@@ -12,6 +12,7 @@ enum
   APP_NET_INPUT_SIZE = 8,
   APP_NET_MAX_PACKET_SIZE = 64,
   APP_NET_DEFAULT_PORT = 26111,
+  APP_NET_RECONNECT_INTERVAL = 2,
 };
 
 enum
@@ -137,6 +138,7 @@ typedef struct
   u64 fps_time;
   u64 auto_save_time;
   u64 perf_freq;
+  u64 net_last_connection_time;
   u64 touch_button[APP_TOUCH_COUNT];
   uint auto_save_period;
   uint volume;

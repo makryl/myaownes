@@ -144,9 +144,25 @@ static uint app_draw_menu_line_arrows(const char* label, uint line, uint selecti
   return 0;
 }
 
-static int app_draw_menu_line_input(const char* label, uint line, uint selection_id)
+static int app_draw_menu_line_input(const char* label, uint line, uint selection_id, const char* fmt, ...)
 {
-  if (app_draw_menu_line(label, line, selection_id)) {
+  char buf[32] = {};
+  SDL_strlcat(buf, label, sizeof(buf));
+  uint label_size = SDL_strlen(buf);
+  char* pbuf = buf + label_size;
+  uint size = sizeof(buf) - label_size;
+  if (imp.menu_selection == selection_id && imp.text_input_mode) {
+    uint len = SDL_strlen(imp.text_input_buffer);
+    const char* tail = (len > 15) ? (imp.text_input_buffer + len - 15) : imp.text_input_buffer;
+    SDL_strlcat(pbuf, tail, size);
+    SDL_strlcat(pbuf, "_", size);
+  } else {
+    va_list ap;
+    va_start(ap, fmt);
+    SDL_vsnprintf(pbuf, size, fmt, ap);
+    va_end(ap);
+  }
+  if (app_draw_menu_line(buf, line, selection_id)) {
     imp.text_input_mode = true;
     imp.text_input_done = false;
     imp.text_input_cancel = false;
@@ -349,7 +365,11 @@ void app_draw_options()
 
 void app_draw_network()
 {
-  app_draw_menu_prepare(5);
+  uint menu_size = 5;
+#ifdef __EMSCRIPTEN__
+  --menu_size;
+#endif
+  app_draw_menu_prepare(menu_size);
   uint line = 10;
   uint menu = 0;
   if (app_draw_menu_line("Back", line++, menu++) || app_menu_button_up(MN_INPUT_B)) {
@@ -368,25 +388,22 @@ void app_draw_network()
   }
   ++line;
 
-  char buf[32] = {};
-  if (menu == imp.menu_selection && imp.text_input_mode) {
-    SDL_snprintf(buf, sizeof(buf), "IP: %s_", imp.text_input_buffer);
-  } else {
-    SDL_snprintf(buf, sizeof(buf), "IP: %s", imp.net_address[0] == 0 ? "0.0.0.0" : imp.net_address);
-  }
-  if (app_draw_menu_line_input(buf, line++, menu++)) {
+#ifdef __EMSCRIPTEN__
+  if (app_draw_menu_line_input("Room: ", line++, menu++, "%s", imp.net_address[0] == 0 ? "lobby" : imp.net_address)) {
     imp.net_address[0] = 0;
     SDL_strlcat(imp.net_address, imp.text_input_buffer, sizeof(imp.net_address));
   }
-  if (menu == imp.menu_selection && imp.text_input_mode) {
-    SDL_snprintf(buf, sizeof(buf), "Port: %s_", imp.text_input_buffer);
-  } else {
-    SDL_snprintf(buf, sizeof(buf), "Port: %u", imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port);
+#else
+  if (app_draw_menu_line_input("IP: ", line++, menu++, "%s", imp.net_address[0] == 0 ? "0.0.0.0" : imp.net_address)) {
+    imp.net_address[0] = 0;
+    SDL_strlcat(imp.net_address, imp.text_input_buffer, sizeof(imp.net_address));
   }
-  if (app_draw_menu_line_input(buf, line++, menu++)) {
+  if (app_draw_menu_line_input("Port: ", line++, menu++, "%u", imp.net_port == 0 ? APP_NET_DEFAULT_PORT : imp.net_port))
+  {
     imp.net_port = 0;
     SDL_sscanf(imp.text_input_buffer, "%u", &imp.net_port);
   }
+#endif
 }
 
 void app_draw_info()
