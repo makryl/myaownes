@@ -1,25 +1,21 @@
 # MyaowNES - NES Emulator
 
-NES emulator written in C, aimed at cycle-accuracy and passing tests.
+NES emulator written in C, aimed at cycle-accuracy, performance and portability. Runs in browser, including mobiles, and supports network play.
 
 - [Play MyaowNES online](https://makryl.github.io/myaownes/)
 - [Download release](https://github.com/makryl/myaownes/releases) (Linux x64, Windows x64, MacOS, Android, WebAssembly)
 - [Embed NES in HTML online tool](https://makryl.github.io/myaownes/embed.html)
 
-This project was started for educational purposes, to learn bytecode and assembly,
-but at some point I just couldn't stop trying to pass every test rom I could find.
+This project was started for educational purposes, to improve skills in C, learn assembly and bytecode internals, and lately networking internals.
 
-Emulator has SDL3 frontend, and the core library can be built independently.
-I tried to keep code straightforward and compact,
-but while the core library code was written carefully, frontend (src/app) is a bit of a mess.
+Emulator supports many mappers: 44 discrete, MMC1-4 and partially MMC5, 36 others.
 
-It passing more than 300 test roms ([log.txt](tests/log.txt), [screenshots](tests/screenshots/)), but still lacks manual testing and may contain simple bugs.
-Supports far from all, but many mappers: 44 discrete, MMC1-4 and partially MMC5, 36 others. While they passes all tests i found, many of mappers were tested simply by launching some game, and some discrete mappers were not tested at all.
+It passes more than 300 test roms ([log.txt](tests/log.txt), [screenshots](tests/screenshots/)), but still lacks manual testing.
 
 [<img alt="AccuracyCoin results" height="240" src="tests/screenshots/AccuracyCoin/AccuracyCoin.nes.2.png">](tests/screenshots/AccuracyCoin/AccuracyCoin.nes.2.png)
 [<img alt="MDFourier results" height="240" src="tests/DA__ALL_AVG_US-NES-FL-N34169630_vs_myaownes_mdfourier_0000.png">](tests/DA__ALL_AVG_US-NES-FL-N34169630_vs_myaownes_mdfourier_0000.png)
 
-## Embed ROM in WebAssembly build
+## Embed NES in HTML
 
 You can embed your game in emulator's web build, so game will run immediately after page loads. In this mode emulator hides some UI, so users can't change rom file.
 
@@ -85,7 +81,6 @@ Some ideas and reminders for future:
 - Review performance
 - Extra audio in mappers
 - More homebrew mappers
-- Network play
 - Embeded roms and saves manager
 - Zapper
 - NSF player mode
