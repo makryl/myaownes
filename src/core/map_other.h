@@ -1344,7 +1344,7 @@ static void map_namco_163_update()
     }
   } else {
     for (uint i = 0; i < 12; ++i) {
-      bool use_ciram = false;
+      bool use_ciram = false; // todo: fix rom+ram
       if (reg->chr[i] >= 0xE0) {
         if (i < 4) {
           use_ciram = !(reg->ctrl & 0x40);

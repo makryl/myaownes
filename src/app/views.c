@@ -365,11 +365,7 @@ void app_draw_options()
 
 void app_draw_network()
 {
-  uint menu_size = 5;
-#ifdef __EMSCRIPTEN__
-  --menu_size;
-#endif
-  app_draw_menu_prepare(menu_size);
+  app_draw_menu_prepare(5);
   uint line = 10;
   uint menu = 0;
   if (app_draw_menu_line("Back", line++, menu++) || app_menu_button_up(MN_INPUT_B)) {
@@ -392,6 +388,14 @@ void app_draw_network()
   if (app_draw_menu_line_input("Room: ", line++, menu++, "%s", imp.net_address[0] == 0 ? "lobby" : imp.net_address)) {
     imp.net_address[0] = 0;
     SDL_strlcat(imp.net_address, imp.text_input_buffer, sizeof(imp.net_address));
+  }
+  if (app_draw_menu_line("Randomize room", line++, menu++)) {
+    const char safe_symbols[] = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const uint size = 4;
+    for (uint i = 0; i < size; ++i) {
+      imp.net_address[i] = safe_symbols[SDL_rand(sizeof(safe_symbols) - 1)];
+    }
+    imp.net_address[size] = 0;
   }
 #else
   if (app_draw_menu_line_input("IP: ", line++, menu++, "%s", imp.net_address[0] == 0 ? "0.0.0.0" : imp.net_address)) {
