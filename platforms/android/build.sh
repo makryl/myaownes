@@ -7,7 +7,7 @@ ROOT_DIR=$CUR_DIR/../..
 
 NAME="com.makryl.myaownes"
 MANIFEST=$CUR_DIR/AndroidManifest.xml
-ICON_FG=$CUR_DIR/icon.png
+ICON_FG=$ROOT_DIR/res/icon.png
 ICON_BG="800080"
 SDL_DIR=$ROOT_DIR/external/SDL
 

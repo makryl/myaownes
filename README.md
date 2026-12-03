@@ -70,7 +70,7 @@ Almost all information I got from next sites, source code of tests and other emu
 - [AccuracyCoin](https://github.com/100thCoin/AccuracyCoin)
 - [nes-audio-tests](https://github.com/bbbradsmith/nes-audio-tests)
 - [little-things-nes](https://github.com/pinobatch/little-things-nes)
-- [Bisqwit's NES emulator](https://bisqwit.iki.fi/source/nes.html) - very compact and easy to learn, but incomplete
+- [Bisqwit's NES emulator](https://bisqwit.iki.fi/source/nes.html)
 - [QuickNES](https://github.com/libretro/QuickNES_Core)
 - [MesenCE](https://github.com/nesdev-org/MesenCE)
 
@@ -87,7 +87,6 @@ Some ideas and reminders for future:
 - Fake stereo
 - Slowdown
 - CRT shader
-- App icons
 - More tests:
   - https://www.nesdev.org/wiki/Emulator_tests
     - mmc5test_v2, mmc5ramsize

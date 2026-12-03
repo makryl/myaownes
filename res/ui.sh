@@ -37,6 +37,19 @@ dpad() {
     "$2"
 }
 
+logo() {
+  magick -size 1024x1024 xc:'#503070FF' -stroke none -font "$1" \
+    -fill '#B0D090FF' -pointsize 1024 -gravity center \
+    -draw "text 0,15 '^^'" \
+    -draw "rectangle 0,512 1024,1024" \
+    -fill '#503070FF' -pointsize 512 \
+    -draw "text 0,256 '+..+'" \
+    -alpha set \
+    \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 1024,1024 128,128" \) \
+    -compose CopyOpacity -composite \
+    -strip "$2"
+}
+
 atlas() {
   font "$1" $BUILD_DIR/font.png
   dpad "$1" $BUILD_DIR/dpad.png
@@ -56,7 +69,7 @@ atlas() {
     $BUILD_DIR/button_select.png -geometry +64+64 -composite \
     $BUILD_DIR/button_menu.png -geometry +128+64 -composite \
     $BUILD_DIR/button_ff.png -geometry +192+64 -composite \
-    "$2"
+    -strip "$2"
 }
 
 atlas "$ROOT_DIR/tmp/oldschool_pc_font_pack_v2.2_FULL/ttf - Mx (mixed outline+bitmap)/Mx437_IBM_BIOS.ttf" "$CUR_DIR/ui_default.png"
@@ -65,3 +78,5 @@ atlas "$ROOT_DIR/tmp/oldschool_pc_font_pack_v2.2_FULL/ttf - Mx (mixed outline+bi
 atlas "$ROOT_DIR/tmp/oldschool_pc_font_pack_v2.2_FULL/ttf - Mx (mixed outline+bitmap)/Mx437_EagleSpCGA_Alt3.ttf" "$CUR_DIR/ui_fantasy.png"
 
 xxd -i -n res_ui_png $CUR_DIR/ui_default.png $ROOT_DIR/src/app/res_ui.h
+
+logo "Roboto-Bold" "$CUR_DIR/icon.png"
