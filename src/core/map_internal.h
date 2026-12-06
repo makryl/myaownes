@@ -29,6 +29,7 @@ uint map_ppu_read_raw(uint addr, uint val);
 void map_ppu_write_raw(uint addr, uint val);
 
 void* map_reg();
+u8* map_ciram();
 uint map_reg_read(uint idx);
 void map_reg_write(uint idx, uint val);
 void map_irq(bool enabled);

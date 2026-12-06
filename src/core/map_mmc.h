@@ -1,6 +1,7 @@
 #pragma once
 
 #include "map_internal.h"
+#include "common.h"
 
 typedef struct
 {
@@ -647,6 +648,8 @@ typedef struct
   u8 prg_page[5];
   u8 chr_page[12];
   u8 chr_outer;
+  u8 chr_alt;
+  u8 chr_alt_last;
   u8 vert_split_mode;
   u8 vert_split_scroll;
   u8 vert_split_bank;
@@ -658,27 +661,30 @@ typedef struct
   u8 irq_inframe_filter_off;
   u8 mul_a;
   u8 mul_b;
-  u8 latch_2001;
+  u8 sprite_size;
+  u8 render_enabled;
+  u8 nt_fetch_count;
+  u8 is_fetch_back;
+  u8 ext_last;
 } map_mmc5;
 static_assert(sizeof(map_mmc5) <= MAP_REG_SIZE);
+
+static void map_mmc5_ram_8k(u8 reg, u8 dp, bool ram_readonly)
+{
+  mn_rom rom = mn_rom_get();
+  reg &= 0x0F;
+  if (rom->prg_ram_size == 0x4000) {
+    reg >>= 2; // assuming 1x16 and 2x16 does not exists, treat 16kb as 2x8 with bit 2 controlling outer bank
+  }
+  map_prg_ram_page_8k(reg, dp, ram_readonly);
+}
 
 static void map_mmc5_prg_8k(u8 reg, u8 dp, bool ram_readonly)
 {
   if (reg & 0x80) {
-    map_prg_rom_page_8k(reg, dp);
+    map_prg_rom_page_8k(reg & 0x7F, dp);
   } else {
-    map_prg_ram_page_8k(reg, dp, ram_readonly);
-  }
-}
-
-static void map_mmc5_prg_16k(u8 reg, u8 dp, bool ram_readonly)
-{
-  if (reg & 0x80) {
-    map_prg_rom_page_16k(reg >> 1, dp);
-  } else {
-    // map_prg_ram_page_16k(reg >> 1, dp, ram_readonly);
-    map_prg_ram_page_8k(reg & ~1, dp << 1, ram_readonly);
-    map_prg_ram_page_8k(reg | 1, (dp << 1) | 1, ram_readonly);
+    map_mmc5_ram_8k(reg, dp, ram_readonly);
   }
 }
 
@@ -686,27 +692,31 @@ static void map_mmc5_update_prg()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   bool ram_readonly = !(reg->prg_ram_protect1 == 2 && reg->prg_ram_protect2 == 1);
-  map_prg_ram_page_8k(reg->prg_page[0], 3, ram_readonly);
+  map_mmc5_ram_8k(reg->prg_page[0], 3, ram_readonly);
   switch (reg->prg_mode) {
     case 0:
-      // map_prg_rom_page_32k(reg->prg_page[4] >> 2, 1);
-      map_prg_rom_page_16k((reg->prg_page[4] >> 1) & ~1, 2);
-      map_prg_rom_page_16k((reg->prg_page[4] >> 1) | 1, 3);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7C) | 0, 4);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7C) | 1, 5);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7C) | 2, 6);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7C) | 3, 7);
       break;
     case 1:
-      map_mmc5_prg_16k(reg->prg_page[2], 2, ram_readonly);
-      map_prg_rom_page_16k(reg->prg_page[4] >> 1, 3);
+      map_mmc5_prg_8k(reg->prg_page[2] & ~1, 4, ram_readonly);
+      map_mmc5_prg_8k(reg->prg_page[2] | 1, 5, ram_readonly);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7E) | 0, 6);
+      map_prg_rom_page_8k((reg->prg_page[4] & 0x7E) | 1, 7);
       break;
     case 2:
-      map_mmc5_prg_16k(reg->prg_page[2], 2, ram_readonly);
+      map_mmc5_prg_8k(reg->prg_page[2] & ~1, 4, ram_readonly);
+      map_mmc5_prg_8k(reg->prg_page[2] | 1, 5, ram_readonly);
       map_mmc5_prg_8k(reg->prg_page[3], 6, ram_readonly);
-      map_prg_rom_page_8k(reg->prg_page[4], 7);
+      map_prg_rom_page_8k(reg->prg_page[4] & 0x7F, 7);
       break;
     case 3:
       map_mmc5_prg_8k(reg->prg_page[1], 4, ram_readonly);
       map_mmc5_prg_8k(reg->prg_page[2], 5, ram_readonly);
       map_mmc5_prg_8k(reg->prg_page[3], 6, ram_readonly);
-      map_prg_rom_page_8k(reg->prg_page[4], 7);
+      map_prg_rom_page_8k(reg->prg_page[4] & 0x7F, 7);
       break;
   }
 }
@@ -715,55 +725,73 @@ static void map_mmc5_update_chr()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   uint chr_outer = reg->chr_outer << 8;
-  switch (reg->chr_mode) {
-    case 0: map_chr_page_8k(reg->chr_page[7] | chr_outer, 0); break;
-    case 1:
-      map_chr_page_4k(reg->chr_page[3] | chr_outer, 0);
-      map_chr_page_4k(reg->chr_page[7] | chr_outer, 1);
-      break;
-    case 2:
-      map_chr_page_2k(reg->chr_page[1] | chr_outer, 0);
-      map_chr_page_2k(reg->chr_page[3] | chr_outer, 1);
-      map_chr_page_2k(reg->chr_page[5] | chr_outer, 2);
-      map_chr_page_2k(reg->chr_page[7] | chr_outer, 3);
-      break;
-    case 3:
-      map_chr_page_1k(reg->chr_page[0] | chr_outer, 0);
-      map_chr_page_1k(reg->chr_page[1] | chr_outer, 1);
-      map_chr_page_1k(reg->chr_page[2] | chr_outer, 2);
-      map_chr_page_1k(reg->chr_page[3] | chr_outer, 3);
-      map_chr_page_1k(reg->chr_page[8] | chr_outer, 4); // todo
-      map_chr_page_1k(reg->chr_page[9] | chr_outer, 5);
-      map_chr_page_1k(reg->chr_page[10] | chr_outer, 6);
-      map_chr_page_1k(reg->chr_page[11] | chr_outer, 7);
-      break;
-  }
-}
-
-static void map_mmc5_nt_page(uint mode, uint dp)
-{
-  switch (mode) {
-    case 0: map_ciram_page(0, dp); break;
-    case 1: map_ciram_page(1, dp); break;
-    case 2:
-      // todo: exram, check ext_mode
-      map_ciram_page(2, dp);
-      break;
-    case 3:
-      // todo: fill with fill_tile and fill_color
-      map_ciram_page(3, dp);
-      break;
+  if (reg->chr_alt) {
+    switch (reg->chr_mode) {
+      case 0: map_chr_page_8k(reg->chr_page[11] | chr_outer, 0); break;
+      case 1:
+        map_chr_page_4k(reg->chr_page[11] | chr_outer, 0);
+        map_chr_page_4k(reg->chr_page[11] | chr_outer, 1);
+        break;
+      case 2:
+        map_chr_page_2k(reg->chr_page[9] | chr_outer, 0);
+        map_chr_page_2k(reg->chr_page[11] | chr_outer, 1);
+        map_chr_page_2k(reg->chr_page[9] | chr_outer, 2);
+        map_chr_page_2k(reg->chr_page[11] | chr_outer, 3);
+        break;
+      case 3:
+        map_chr_page_1k(reg->chr_page[8] | chr_outer, 0);
+        map_chr_page_1k(reg->chr_page[9] | chr_outer, 1);
+        map_chr_page_1k(reg->chr_page[10] | chr_outer, 2);
+        map_chr_page_1k(reg->chr_page[11] | chr_outer, 3);
+        map_chr_page_1k(reg->chr_page[8] | chr_outer, 4);
+        map_chr_page_1k(reg->chr_page[9] | chr_outer, 5);
+        map_chr_page_1k(reg->chr_page[10] | chr_outer, 6);
+        map_chr_page_1k(reg->chr_page[11] | chr_outer, 7);
+        break;
+    }
+  } else {
+    switch (reg->chr_mode) {
+      case 0: map_chr_page_8k(reg->chr_page[7] | chr_outer, 0); break;
+      case 1:
+        map_chr_page_4k(reg->chr_page[3] | chr_outer, 0);
+        map_chr_page_4k(reg->chr_page[7] | chr_outer, 1);
+        break;
+      case 2:
+        map_chr_page_2k(reg->chr_page[1] | chr_outer, 0);
+        map_chr_page_2k(reg->chr_page[3] | chr_outer, 1);
+        map_chr_page_2k(reg->chr_page[5] | chr_outer, 2);
+        map_chr_page_2k(reg->chr_page[7] | chr_outer, 3);
+        break;
+      case 3:
+        map_chr_page_1k(reg->chr_page[0] | chr_outer, 0);
+        map_chr_page_1k(reg->chr_page[1] | chr_outer, 1);
+        map_chr_page_1k(reg->chr_page[2] | chr_outer, 2);
+        map_chr_page_1k(reg->chr_page[3] | chr_outer, 3);
+        map_chr_page_1k(reg->chr_page[4] | chr_outer, 4);
+        map_chr_page_1k(reg->chr_page[5] | chr_outer, 5);
+        map_chr_page_1k(reg->chr_page[6] | chr_outer, 6);
+        map_chr_page_1k(reg->chr_page[7] | chr_outer, 7);
+        break;
+    }
   }
 }
 
 static void map_mmc5_update_nt()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
-  map_cpu_ciram_page(2, 23, reg->ext_mode == 3); // ExRAM -> 0x5C00-0x5FFF
-  map_mmc5_nt_page((reg->nt_mode >> 0) & 3, 0x8);
-  map_mmc5_nt_page((reg->nt_mode >> 2) & 3, 0x9);
-  map_mmc5_nt_page((reg->nt_mode >> 4) & 3, 0xA);
-  map_mmc5_nt_page((reg->nt_mode >> 6) & 3, 0xB);
+  map_cpu_ciram_page(2, 23, reg->ext_mode == 3); // ExRAM -> 0x5C00-0x5FFF // todo: cpu/ppu access during render/vblank?
+  map_ciram_page((reg->nt_mode >> 0) & 3, 0x8); // todo: exram, check nt_mode == 2 && ext_mode >= 2?
+  map_ciram_page((reg->nt_mode >> 2) & 3, 0x9);
+  map_ciram_page((reg->nt_mode >> 4) & 3, 0xA);
+  map_ciram_page((reg->nt_mode >> 6) & 3, 0xB);
+}
+
+static void map_mmc5_update_fill()
+{
+  map_mmc5* reg = (map_mmc5*)map_reg();
+  u8* page3 = map_ciram() + 0xC00;
+  memset(page3, reg->fill_tile, 0x3C0);
+  memset(page3 + 0x3C0, reg->fill_attr * 0x55, 0x40);
 }
 
 static void map_mmc5_irq_cancel()
@@ -853,11 +881,11 @@ static bool map_mmc5_cpu_write(uint addr, uint val)
       break;
     case 0x5106:
       reg->fill_tile = val;
-      map_mmc5_update_nt();
+      map_mmc5_update_fill();
       break;
     case 0x5107:
       reg->fill_attr = (val & 3);
-      map_mmc5_update_nt();
+      map_mmc5_update_fill();
       break;
     case 0x5113:
     case 0x5114:
@@ -879,6 +907,7 @@ static bool map_mmc5_cpu_write(uint addr, uint val)
     case 0x5129:
     case 0x512A:
     case 0x512B:
+      reg->chr_alt_last = (addr > 0x5127);
       reg->chr_page[addr - 0x5120] = val;
       map_mmc5_update_chr();
       break;
@@ -941,11 +970,28 @@ static bool map_mmc5_cpu_read(uint addr, uint* val, bool trace)
   return false;
 }
 
-static bool map_mmc5_ppu_read(uint addr, uint*)
+static void map_mmc5_ppu_addr(uint)
+{
+  map_mmc5* reg = (map_mmc5*)map_reg();
+  bool chr_alt = false;
+  if (reg->sprite_size) {
+    bool is_rendering = (reg->irq_status & 0x40) && reg->render_enabled;
+    chr_alt = is_rendering ? reg->is_fetch_back : reg->chr_alt_last;
+  }
+  if (chr_alt != reg->chr_alt) {
+    reg->chr_alt = chr_alt;
+    map_mmc5_update_chr();
+  }
+}
+
+static bool map_mmc5_ppu_read(uint addr, uint* val)
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   reg->irq_inframe_filter_off = 0;
   if (reg->irq_inframe_filter_on >= 2) {
+    if (reg->irq_inframe_filter_on == 2) {
+      reg->nt_fetch_count = 1;
+    }
     if (reg->irq_status & 0x40) {
       if (++reg->irq_counter == reg->irq_latch) {
         reg->irq_status |= 0x80;
@@ -958,12 +1004,48 @@ static bool map_mmc5_ppu_read(uint addr, uint*)
       reg->irq_counter = 0;
     }
   }
-  if (addr >= 0x2000 && addr <= 0x2FFF && addr == reg->irq_last_addr) {
-    ++reg->irq_inframe_filter_on;
+  bool is_rendering = (reg->irq_status & 0x40) && reg->render_enabled;
+  bool is_2XXX = (addr & 0x3000) == 0x2000;
+  if (is_2XXX) {
+    reg->is_fetch_back = (reg->nt_fetch_count < 64 || reg->nt_fetch_count >= 80);
+    ++reg->nt_fetch_count;
+    if (addr == reg->irq_last_addr) {
+      ++reg->irq_inframe_filter_on;
+    } else {
+      reg->irq_inframe_filter_on = 0;
+    }
   } else {
     reg->irq_inframe_filter_on = 0;
   }
   reg->irq_last_addr = addr;
+  if (reg->ext_mode == 1 && is_rendering && reg->is_fetch_back) {
+    if (is_2XXX) {
+      uint ext_addr = (addr & 0x3FF);
+      if (ext_addr < 0x3C0) {
+        u8* page2 = map_ciram() + 0x800;
+        reg->ext_last = page2[ext_addr];
+      } else {
+        *val = (reg->ext_last >> 6) * 0x55;
+        return true;
+      }
+    } else if (addr < 0x2000) {
+      mn_rom rom = mn_rom_get();
+      uint bank_4k = (reg->ext_last & 0x3F) | (reg->chr_outer << 6);
+      uint chr_addr = (bank_4k << 12) | (addr & 0xFFF);
+      if (rom->chr_rom_size) {
+        chr_addr &= rom->chr_rom_size - 1;
+        if (chr_addr < rom->chr_rom_size) {
+          *val = rom->chr_rom[chr_addr];
+        }
+      } else if (rom->chr_ram_size) {
+        chr_addr &= rom->chr_ram_size - 1;
+        if (chr_addr < rom->chr_ram_size) {
+          *val = rom->chr_ram[chr_addr];
+        }
+      }
+      return true;
+    }
+  }
   return false;
 }
 
@@ -979,27 +1061,15 @@ static void map_mmc5_cpu_internal(uint addr, uint val)
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   switch (addr) {
-    case 0x2000:
-      if (val & 0x20) {
-        // todo: 8x16 sprite size?
-      }
-      break;
-    case 0x2001:
-      if (!(reg->latch_2001 & 0x18) && (val & 0x18)) {
-        // map_mmc5_irq_cancel(); ?
-      }
-      if (!(val & 0x18)) {
-        // todo: disable extensions?
-      }
-      reg->latch_2001 = val;
-      break;
+    case 0x2000: reg->sprite_size = (val & 0x20); break;
+    case 0x2001: reg->render_enabled = (val & 0x18); break; // todo: map_mmc5_irq_cancel() on disable?
     case 0x2002:
       if (val & 0x80) {
         reg->irq_counter = 0;
       }
       break;
-    // case 0x2005: break; // todo: val & 7
-    // case 0x2006: break; // todo:??
+    // case 0x2005: break; // todo: val & 7 unknown
+    // case 0x2006: break; // todo: MMC5A: unknown
     case 0x4014: map_mmc5_irq_cancel(); break;
   }
 }
@@ -1010,6 +1080,7 @@ void map_mmc5_load(bool init)
   map_set_cpu_read_cb(map_mmc5_cpu_read);
   map_set_cpu_write_cb(map_mmc5_cpu_write);
   map_set_cpu_internal_cb(map_mmc5_cpu_internal);
+  map_set_ppu_addr_cb(map_mmc5_ppu_addr);
   map_set_ppu_read_cb(map_mmc5_ppu_read);
   if (init) {
     map_mmc5_reset();
