@@ -674,11 +674,20 @@ static_assert(sizeof(map_mmc5) <= MAP_REG_SIZE);
 static void map_mmc5_ram_8k(u8 reg, u8 dp, bool ram_readonly)
 {
   mn_rom rom = mn_rom_get();
-  reg &= 0x0F;
-  if (rom->prg_ram_size == 0x4000) {
-    reg >>= 2; // assuming 1x16 and 2x16 does not exists, treat 16kb as 2x8 with bit 2 controlling outer bank
+  bool clear = false;
+  uint shift = 0;
+  switch (rom->prg_ram_size) {
+    case 0x2000: // 1x8
+    case 0x8000: // 1x32 (2x16 does not exists)
+      clear = (reg & 0x04); // openbus when CE switched to second chip
+      break;
+    case 0x4000: shift = 2; break; // 2x8 (1x16 does not exists)
   }
-  map_prg_ram_page_8k(reg, dp, ram_readonly);
+  if (clear) {
+    map_prg_clear_page_8k(dp);
+  } else {
+    map_prg_ram_page_8k((reg & 0x0F) >> shift, dp, ram_readonly);
+  }
 }
 
 static void map_mmc5_prg_8k(u8 reg, u8 dp, bool ram_readonly)

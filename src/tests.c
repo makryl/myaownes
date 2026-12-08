@@ -318,8 +318,43 @@ static TestParams tests[] = {
   { "nes-test-roms/Mappers/mmc3_test_2/rom_singles/6-MMC3_alt_m12.nes", MN_REGION_NTSC, 0, 0, { { 0x09093FB9, 24, 0x00, 0 } } }, //
   { "nes-test-roms/Mappers/mmc3bigchrram-0.01/mmc3bigchrram.nes", MN_REGION_NTSC, 0, 0, { { 0xA241CAFF, 10, 0x00, 0 }, { 0xA9B5B616, 70, MN_INPUT_START, 0 } } }, //
   { "nes-test-roms/Mappers/mmc3irqtest.nes", MN_REGION_NTSC, 0, 0, { { 0x21FF5C6E, 20, 0x00, 0 } } }, //
-  { "nes-test-roms/Mappers/mmc5test/mmc5test.nes", MN_REGION_NTSC, 0, 0, { { 0xF5FCAD94, 120, 0, 0 } } },
-  // { "nes-test-roms/Mappers/mmc5test_v2/mmc5test.nes", MN_REGION_NTSC, 0, 0, {} }, // todo
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines1.nes", MN_REGION_NTSC, 0, 0, { { 0x64B0B09E, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_0.nes", MN_REGION_NTSC, 0, 0, { { 0x64B0B09E, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_1.nes", MN_REGION_NTSC, 0, 0, { { 0x64B0B09E, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2.nes", MN_REGION_NTSC, 0, 0, { { 0xFB54B7B7, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2u1.nes", MN_REGION_NTSC, 0, 0, { { 0xFB54B7B7, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_4.nes", MN_REGION_NTSC, 0, 0, { { 0xD53C7A1D, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_8.nes", MN_REGION_NTSC, 0, 0, { { 0xA723F046, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_16.nes", MN_REGION_NTSC, 0, 0, { { 0x50758C18, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_32.nes", MN_REGION_NTSC, 0, 0, { { 0x50758C18, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_64.nes", MN_REGION_NTSC, 0, 0, { { 0x50758C18, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_128.nes", MN_REGION_NTSC, 0, 0, { { 0x50758C18, 8, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines1.nes", MN_REGION_NTSC, 0, 0, { { 0x36FDA458, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_0.nes", MN_REGION_NTSC, 0, 0, { { 0xBF7FF0EC, 6, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_1.nes", MN_REGION_NTSC, 0, 0, { { 0x36FDA458, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_2.nes", MN_REGION_NTSC, 0, 0, { { 0x8DDD4D89, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_4.nes", MN_REGION_NTSC, 0, 0, { { 0x87716EDB, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_8.nes", MN_REGION_NTSC, 0, 0, { { 0xD1AA0A78, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_16.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_32.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_64.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_128.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5test/mmc5test.nes", MN_REGION_NTSC, 0, 0, { { 0xF5FCAD94, 120, 0, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5test_v2/mmc5test.nes", MN_REGION_NTSC, 0, 0,
+    { { 0x26345D9A, 6, 0, 0 },
+      { 0xE23AE2DB, 3, MN_INPUT_A, 0 },
+      { 0xE23AE2DB, 3, 0, 0 },
+      { 0x26345D9A, 3, MN_INPUT_A, 0 },
+      { 0xAD145AE4, 3, MN_INPUT_B, 0 },
+      { 0xAD145AE4, 3, 0, 0 },
+      { 0x26345D9A, 3, MN_INPUT_B, 0 },
+      { 0xAE947F25, 3, MN_INPUT_START, 0 },
+      { 0x8F7A63DE, 3, MN_INPUT_SELECT, 0 },
+      { 0x46C7861A, 3, MN_INPUT_START, 0 },
+      { 0x26345D9A, 3, MN_INPUT_SELECT, 0 },
+      { 0x877EC925, 3, MN_INPUT_UP, 0 },
+      { 0x877EC925, 3, 0, 0 },
+      { 0x26345D9A, 3, MN_INPUT_UP, 0 } } }, //
   { "nes-test-roms/Mappers/serom/serom.nes", MN_REGION_NTSC, 0, 0, { { 0x6C5F9EDD, 10, 0x00, 0 } } }, //
   { "nes-test-roms/Mappers/test28-0.04/test28-8Mbit.nes", MN_REGION_NTSC, 0, 0, { { 0x6441DB19, 10, 0x00, 0 }, { 0xAD045045, 2100, MN_INPUT_START, 0 }, { 0xDDB9B84C, 10, 0, 1 } } }, //
   { "nes-test-roms/Mappers/test28-0.04/test28.nes", MN_REGION_NTSC, 0, 0, { { 0x6441DB19, 10, 0x00, 0 }, { 0xC0560428, 1100, MN_INPUT_START, 0 }, { 0xDDB9B84C, 10, 0, 1 } } }, //

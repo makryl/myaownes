@@ -255,7 +255,29 @@
   OK | 0x09093FB9 | nes-test-roms/Mappers/mmc3_test_2/rom_singles/6-MMC3_alt_m12.nes
   OK | 0xA9B5B616 | nes-test-roms/Mappers/mmc3bigchrram-0.01/mmc3bigchrram.nes
   OK | 0x21FF5C6E | nes-test-roms/Mappers/mmc3irqtest.nes
+  OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines1.nes
+  OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_0.nes
+  OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_1.nes
+  OK | 0xFB54B7B7 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2.nes
+  OK | 0xFB54B7B7 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2u1.nes
+  OK | 0xD53C7A1D | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_4.nes
+  OK | 0xA723F046 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_8.nes
+  OK | 0x50758C18 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_16.nes
+  OK | 0x50758C18 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_32.nes
+  OK | 0x50758C18 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_64.nes
+  OK | 0x50758C18 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_128.nes
+  OK | 0x36FDA458 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines1.nes
+  OK | 0xBF7FF0EC | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_0.nes
+  OK | 0x36FDA458 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_1.nes
+  OK | 0x8DDD4D89 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_2.nes
+  OK | 0x87716EDB | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_4.nes
+  OK | 0xD1AA0A78 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_8.nes
+  OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_16.nes
+  OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_32.nes
+  OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_64.nes
+  OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_128.nes
   OK | 0xF5FCAD94 | nes-test-roms/Mappers/mmc5test/mmc5test.nes
+  OK | 0x26345D9A | nes-test-roms/Mappers/mmc5test_v2/mmc5test.nes
   OK | 0x6C5F9EDD | nes-test-roms/Mappers/serom/serom.nes
   OK | 0xDDB9B84C | nes-test-roms/Mappers/test28-0.04/test28-8Mbit.nes
   OK | 0xDDB9B84C | nes-test-roms/Mappers/test28-0.04/test28.nes
@@ -349,4 +371,4 @@
   OK | 0xB2955A03 | nes-test-roms/PPU/vbl_nmi_timing/5.nmi_suppression.nes
   OK | 0xFD58C6AA | nes-test-roms/PPU/vbl_nmi_timing/6.nmi_disable.nes
   OK | 0xE5553CE0 | nes-test-roms/PPU/vbl_nmi_timing/7.nmi_timing.nes
-  OK | 0  / 351 | TOTAL ERRORS
+  OK | 0  / 373 | TOTAL ERRORS
