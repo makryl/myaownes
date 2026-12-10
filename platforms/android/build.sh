@@ -47,17 +47,17 @@ cat <<EOT > $RES_DIR/mipmap-anydpi-v26/ic_launcher_background.xml
 <color xmlns:android="http://schemas.android.com/apk/res/android" android:color="#$ICON_BG" />
 EOT
 
-convert $ICON_FG -resize  48x48  $RES_DIR/mipmap-mdpi/ic_launcher.png
-convert $ICON_FG -resize  72x72  $RES_DIR/mipmap-hdpi/ic_launcher.png
-convert $ICON_FG -resize  96x96  $RES_DIR/mipmap-xhdpi/ic_launcher.png
-convert $ICON_FG -resize 144x144 $RES_DIR/mipmap-xxhdpi/ic_launcher.png
-convert $ICON_FG -resize 192x192 $RES_DIR/mipmap-xxxhdpi/ic_launcher.png
+magick $ICON_FG -filter Lanczos -resize  48x48  $RES_DIR/mipmap-mdpi/ic_launcher.png
+magick $ICON_FG -filter Lanczos -resize  72x72  $RES_DIR/mipmap-hdpi/ic_launcher.png
+magick $ICON_FG -filter Lanczos -resize  96x96  $RES_DIR/mipmap-xhdpi/ic_launcher.png
+magick $ICON_FG -filter Lanczos -resize 144x144 $RES_DIR/mipmap-xxhdpi/ic_launcher.png
+magick $ICON_FG -filter Lanczos -resize 192x192 $RES_DIR/mipmap-xxxhdpi/ic_launcher.png
 
-convert $ICON_FG -gravity center -background none -resize  72x72  -extent 108x108 $RES_DIR/mipmap-mdpi/ic_launcher_foreground.png
-convert $ICON_FG -gravity center -background none -resize 108x108 -extent 162x162 $RES_DIR/mipmap-hdpi/ic_launcher_foreground.png
-convert $ICON_FG -gravity center -background none -resize 144x144 -extent 216x216 $RES_DIR/mipmap-xhdpi/ic_launcher_foreground.png
-convert $ICON_FG -gravity center -background none -resize 216x216 -extent 324x324 $RES_DIR/mipmap-xxhdpi/ic_launcher_foreground.png
-convert $ICON_FG -gravity center -background none -resize 288x288 -extent 432x432 $RES_DIR/mipmap-xxxhdpi/ic_launcher_foreground.png
+magick $ICON_FG -filter Lanczos -gravity center -background none -resize  72x72  -extent 108x108 $RES_DIR/mipmap-mdpi/ic_launcher_foreground.png
+magick $ICON_FG -filter Lanczos -gravity center -background none -resize 108x108 -extent 162x162 $RES_DIR/mipmap-hdpi/ic_launcher_foreground.png
+magick $ICON_FG -filter Lanczos -gravity center -background none -resize 144x144 -extent 216x216 $RES_DIR/mipmap-xhdpi/ic_launcher_foreground.png
+magick $ICON_FG -filter Lanczos -gravity center -background none -resize 216x216 -extent 324x324 $RES_DIR/mipmap-xxhdpi/ic_launcher_foreground.png
+magick $ICON_FG -filter Lanczos -gravity center -background none -resize 288x288 -extent 432x432 $RES_DIR/mipmap-xxxhdpi/ic_launcher_foreground.png
 
 # Copy texts
 mkdir -p $PROJ_DIR/app/src/main/assets

@@ -284,7 +284,7 @@ void app_draw_menu()
   app_draw_line(24, "     Touch to show controls     ");
 
   if (!imp.embed_enabled) {
-    app_draw_line(27, "               MyaowNES v" APP_VERSION " ");
+    app_draw_line(27, "               " APP_NAME " v" APP_VERSION " ");
   }
 }
 

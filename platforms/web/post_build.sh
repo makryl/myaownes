@@ -6,7 +6,6 @@ CUR_DIR="$(dirname "$0")"
 ROOT_DIR=$CUR_DIR/../..
 BUILD_DIR=$1
 
-ICON=$ROOT_DIR/res/icon.png
 PAGES_DIR=$BUILD_DIR/pages
 
 # Embed resources
@@ -26,10 +25,4 @@ cp $CUR_DIR/embed.js $BUILD_DIR/
 mkdir -p $PAGES_DIR
 cp $BUILD_DIR/index.html $PAGES_DIR/
 cp $BUILD_DIR/embed.html $PAGES_DIR/
-cp $CUR_DIR/manifest.json $PAGES_DIR/
-
-# Icons
-convert $ICON -filter Lanczos -define icon:auto-resize=48,32,16 $PAGES_DIR/favicon.ico
-convert $ICON -filter Lanczos -resize 180x180 -strip $PAGES_DIR/apple-touch-icon.png
-convert $ICON -filter Lanczos -resize 192x192 -strip $PAGES_DIR/icon-192.png
-convert $ICON -filter Lanczos -resize 512x512 -strip $PAGES_DIR/icon-512.png
+cp $CUR_DIR/static/* $PAGES_DIR/

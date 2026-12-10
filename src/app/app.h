@@ -3,7 +3,9 @@
 #include "myaownes.h"
 #include <SDL3/SDL.h>
 
+#define APP_NAME "MyaowNES"
 #define APP_VERSION "000000"
+#define APP_ID "com.makryl.myaownes"
 
 enum
 {

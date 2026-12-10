@@ -2,6 +2,7 @@
 #include "app.h"
 #include "views.h"
 #include "net.h"
+#include "res_icon.h"
 
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
@@ -91,7 +92,8 @@ static bool app_address_port(const char* arg)
 
 SDL_AppResult SDL_AppInit(void**, int argc, char* argv[])
 {
-  SDL_Log("MyaowNES v%s", APP_VERSION);
+  SDL_SetAppMetadata(APP_NAME, APP_VERSION, APP_ID);
+  SDL_Log(APP_NAME " v" APP_VERSION);
   SDL_memset(&imp, 0, sizeof(imp));
   net_init();
 
@@ -136,7 +138,7 @@ SDL_AppResult SDL_AppInit(void**, int argc, char* argv[])
   }
 
   if (imp.save_dir[0] == 0) {
-    char* pref_path = SDL_GetPrefPath(nullptr, "MyaowNES");
+    char* pref_path = SDL_GetPrefPath(nullptr, APP_NAME);
     SDL_strlcpy(imp.save_dir, pref_path, APP_PATH_SIZE);
     SDL_free(pref_path);
   }
@@ -179,11 +181,19 @@ SDL_AppResult SDL_AppInit(void**, int argc, char* argv[])
   uint height;
   mn_video_size(imp.auto_aspect, imp.overscan, imp.scale, &width, &height);
 
-  const char* title = imp.embed_enabled ? nullptr : "MyaowNES";
-  if (!SDL_CreateWindowAndRenderer(title, width, height, SDL_WINDOW_RESIZABLE, &imp.window, &imp.renderer)) {
+  const char* title = imp.embed_enabled ? nullptr : APP_NAME;
+  SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
+  if (!SDL_CreateWindowAndRenderer(title, width, height, flags, &imp.window, &imp.renderer)) {
     SDL_Log("%s", SDL_GetError());
     return SDL_APP_FAILURE;
   }
+
+#ifdef __linux__
+  SDL_Surface* icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(res_icon_png, res_icon_png_len), true);
+  SDL_SetWindowIcon(imp.window, icon);
+  SDL_DestroySurface(icon);
+#endif
+  SDL_ShowWindow(imp.window);
 
   int vsync;
   SDL_GetRenderVSync(imp.renderer, &vsync);

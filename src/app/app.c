@@ -261,7 +261,7 @@ void app_rom_update()
   if (!imp.embed_enabled) {
     char title[256] = {};
     SDL_strlcat(title, imp.net_is_client ? "Client" : app_rom_name(imp.rom_path), APP_PATH_SIZE);
-    SDL_strlcat(title, " - MyaowNES", APP_PATH_SIZE);
+    SDL_strlcat(title, " - " APP_NAME, APP_PATH_SIZE);
     SDL_SetWindowTitle(imp.window, title);
   }
 

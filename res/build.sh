@@ -37,7 +37,7 @@ dpad() {
     "$2"
 }
 
-logo() {
+icon() {
   magick -size 1024x1024 xc:'#503070FF' -stroke none -font "$1" \
     -fill '#B0D090FF' -pointsize 1024 -gravity center \
     -draw "text 0,15 '^^'" \
@@ -79,4 +79,26 @@ atlas "$ROOT_DIR/tmp/oldschool_pc_font_pack_v2.2_FULL/ttf - Mx (mixed outline+bi
 
 xxd -i -n res_ui_png $CUR_DIR/ui_default.png $ROOT_DIR/src/app/res_ui.h
 
-logo "Roboto-Bold" "$CUR_DIR/icon.png"
+# Icons
+ICON=$CUR_DIR/icon.png
+icon "Roboto-Bold" $ICON
+
+# Linux
+magick $ICON -filter Lanczos -resize 128x128 -strip $BUILD_DIR/icon-128.png
+xxd -i -n res_icon_png $BUILD_DIR/icon-128.png $ROOT_DIR/src/app/res_icon.h
+
+# Win
+magick $ICON -filter Lanczos -define icon:auto-resize=256,64,48,32,24,16 $ROOT_DIR/platforms/win/icon.ico
+
+# Web
+magick $ICON -filter Lanczos -define icon:auto-resize=48,32,16 $ROOT_DIR/platforms/web/static/favicon.ico
+magick $ICON -filter Lanczos -resize 180x180 -strip $ROOT_DIR/platforms/web/static/apple-touch-icon.png
+magick $ICON -filter Lanczos -resize 192x192 -strip $ROOT_DIR/platforms/web/static/icon-192.png
+magick $ICON -filter Lanczos -resize 512x512 -strip $ROOT_DIR/platforms/web/static/icon-512.png
+
+# Mac
+mkdir -p $BUILD_DIR/icns
+for s in 16 32 48 128 256 512 1024; do
+  magick $ICON -filter Lanczos -resize ${s}x${s} -strip $BUILD_DIR/icns/icon_${s}.png
+done
+png2icns $ROOT_DIR/platforms/macos/app.icns $BUILD_DIR/icns/icon_*.png > /dev/null
