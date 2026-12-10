@@ -214,7 +214,7 @@ typedef struct
   bool text_input_cancel;
   mn_rom rom;
   mn_tas tas;
-  char rom_info[6][15];
+  char rom_info[8][15];
   char load_rom_path[APP_PATH_SIZE];
   char rom_path[APP_PATH_SIZE];
   char sram_path[APP_PATH_SIZE];

@@ -276,16 +276,20 @@ void app_rom_update()
   SDL_snprintf(imp.rom_info[1], sizeof(imp.rom_info[0]), "%-5s %-3s %4s", rom->vert_mirror ? "Vert" : "Horiz",
                rom->alt_mirror ? "Alt" : "", rom->has_trainer ? "TR" : "");
   SDL_snprintf(imp.rom_info[2], sizeof(imp.rom_info[0]), "PRG-ROM %5dK", rom->prg_rom_size >> 10);
-  SDL_snprintf(imp.rom_info[3], sizeof(imp.rom_info[0]), "%-8s %4d%1s",
-               rom->prg_has_battery ? (rom->prg_ram_size < 1024 ? "EEPROM" : "PRG-SRAM") : "PRG-RAM",
-               rom->prg_ram_size < 1024 ? rom->prg_ram_size : rom->prg_ram_size >> 10,
-               (rom->prg_ram_size > 0 && rom->prg_ram_size < 1024) ? "" : "K");
-  SDL_snprintf(imp.rom_info[4], sizeof(imp.rom_info[0]), "CHR-ROM %5dK", rom->chr_rom_size >> 10);
-  SDL_snprintf(imp.rom_info[5], sizeof(imp.rom_info[0]), "CHR-%-4s %4dK", rom->chr_has_battery ? "SRAM" : "RAM",
-               rom->chr_ram_size >> 10);
+  SDL_snprintf(imp.rom_info[3], sizeof(imp.rom_info[0]), "PRG-RAM %5dK",
+               (rom->prg_ram_size - rom->prg_sram_size) >> 10);
+  if (rom->prg_sram_size > 0 && rom->prg_sram_size < 1024) {
+    SDL_snprintf(imp.rom_info[4], sizeof(imp.rom_info[0]), "EEPROM %7d", rom->prg_sram_size);
+  } else {
+    SDL_snprintf(imp.rom_info[4], sizeof(imp.rom_info[0]), "PRG-SRAM %4dK", rom->prg_sram_size >> 10);
+  }
+  SDL_snprintf(imp.rom_info[5], sizeof(imp.rom_info[0]), "CHR-ROM %5dK", rom->chr_rom_size >> 10);
+  SDL_snprintf(imp.rom_info[6], sizeof(imp.rom_info[0]), "CHR-RAM %5dK",
+               (rom->chr_ram_size - rom->chr_sram_size) >> 10);
+  SDL_snprintf(imp.rom_info[7], sizeof(imp.rom_info[0]), "CHR-SRAM %4dK", rom->chr_sram_size >> 10);
 
   SDL_Log("Rom: %s", imp.rom_path);
-  for (uint i = 0; i < 6; ++i) {
+  for (uint i = 0; i < SDL_arraysize(imp.rom_info); ++i) {
     SDL_Log("     %s", imp.rom_info[i]);
   }
 
@@ -314,7 +318,7 @@ void app_tas_load(const char* path)
 void app_rom_unload()
 {
   if (imp.rom) {
-    if ((imp.rom->prg_has_battery || imp.rom->chr_has_battery) && !imp.net_is_client) {
+    if ((imp.rom->prg_sram_size || imp.rom->chr_sram_size) && !imp.net_is_client) {
       mn_rom_save(imp.sram_path);
     }
     mn_rom_release(imp.rom);

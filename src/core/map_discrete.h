@@ -451,7 +451,7 @@ static void map_046_load()
 static void map_unrom512_load()
 {
   mn_rom rom = mn_rom_get();
-  bool bus_conflict = (rom->submapper == 2 || (rom->submapper == 0 && !rom->prg_has_battery));
+  bool bus_conflict = (rom->submapper == 2 || (rom->submapper == 0 && rom->prg_sram_size == 0));
   uint addr_mask = bus_conflict ? 0x8000 : 0xC000;
   bool single_screen_switchable = (rom->alt_mirror && !rom->vert_mirror);
   bool has_mirrorring = (single_screen_switchable || rom->submapper == 3);

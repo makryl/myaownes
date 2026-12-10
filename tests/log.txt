@@ -256,10 +256,10 @@
   OK | 0xA9B5B616 | nes-test-roms/Mappers/mmc3bigchrram-0.01/mmc3bigchrram.nes
   OK | 0x21FF5C6E | nes-test-roms/Mappers/mmc3irqtest.nes
   OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines1.nes
-  OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_0.nes
+  OK | 0xBF7FF0EC | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_0.nes
   OK | 0x64B0B09E | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_1.nes
   OK | 0xFB54B7B7 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2.nes
-  OK | 0xFB54B7B7 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2u1.nes
+  OK | 0xDF90594F | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_2u1.nes
   OK | 0xD53C7A1D | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_4.nes
   OK | 0xA723F046 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_8.nes
   OK | 0x50758C18 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_s_ines2_16.nes

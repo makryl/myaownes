@@ -445,9 +445,7 @@ bool mn_rom_save(const char* sram_path)
     errorf("no active rom set\n");
     return false;
   }
-  if ((!rom->prg_ram || !rom->prg_ram_size || !rom->prg_has_battery)
-      && (!rom->chr_ram || !rom->chr_ram_size || !rom->chr_has_battery))
-  {
+  if ((!rom->prg_ram || !rom->prg_sram_size) && (!rom->chr_ram || !rom->chr_sram_size)) {
     return true;
   }
   FILE* f = fopen(sram_path, "wb");
@@ -456,15 +454,15 @@ bool mn_rom_save(const char* sram_path)
     return false;
   }
   const char* err_fmt = "can not write file %s: %s\n";
-  if (rom->prg_ram && rom->prg_ram_size && rom->prg_has_battery) {
-    if (fwrite(rom->prg_ram, 1, rom->prg_ram_size, f) != rom->prg_ram_size) {
+  if (rom->prg_ram && rom->prg_sram_size) {
+    if (fwrite(rom->prg_ram, 1, rom->prg_sram_size, f) != rom->prg_sram_size) {
       errorf(err_fmt, sram_path, strerror(errno));
       fclose(f);
       return false;
     }
   }
-  if (rom->chr_ram && rom->chr_ram_size && rom->chr_has_battery) {
-    if (fwrite(rom->chr_ram, 1, rom->chr_ram_size, f) != rom->chr_ram_size) {
+  if (rom->chr_ram && rom->chr_sram_size) {
+    if (fwrite(rom->chr_ram, 1, rom->chr_sram_size, f) != rom->chr_sram_size) {
       errorf(err_fmt, sram_path, strerror(errno));
       fclose(f);
       return false;
@@ -506,8 +504,8 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
   uint chr_rom_size = 0;
   uint prg_ram_size = 0;
   uint chr_ram_size = 0;
-  bool prg_has_battery = false;
-  bool chr_has_battery = false;
+  uint prg_sram_size = 0;
+  uint chr_sram_size = 0;
 
   if (is_v2) {
     uint prg_ext = h.prg_chr_ext & 0x0F;
@@ -529,23 +527,12 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
     uint chr_sram_shift = h.chr_ram_size >> 4;
 
     prg_ram_size = (prg_ram_shift > 0) ? 64 << prg_ram_shift : 0;
-    uint prg_sram_size = (prg_sram_shift > 0) ? 64 << prg_sram_shift : 0;
+    prg_sram_size = (prg_sram_shift > 0) ? 64 << prg_sram_shift : 0;
     chr_ram_size = (chr_ram_shift > 0) ? 64 << chr_ram_shift : 0;
-    uint chr_sram_size = (chr_sram_shift > 0) ? 64 << chr_sram_shift : 0;
-
-    if ((h.mapper_flags & NES_FLAG_BATTERY) && prg_sram_size == 0 && chr_sram_size == 0) {
-      prg_sram_size = 8192;
-    }
-
-    if (chr_rom_size == 0 && chr_ram_size == 0 && chr_sram_size == 0) {
-      chr_ram_size = 8192;
-    }
+    chr_sram_size = (chr_sram_shift > 0) ? 64 << chr_sram_shift : 0;
 
     prg_ram_size += prg_sram_size;
     chr_ram_size += chr_sram_size;
-
-    prg_has_battery = prg_sram_size > 0;
-    chr_has_battery = chr_sram_size > 0;
   } else {
     prg_rom_size = h.prg_pages * NES_PRG_PAGE_SIZE;
     chr_rom_size = h.chr_pages * NES_CHR_PAGE_SIZE;
@@ -553,8 +540,8 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
     prg_ram_size = 8192;
     chr_ram_size = chr_rom_size == 0 ? 8192 : 0;
 
-    prg_has_battery = (h.mapper_flags & NES_FLAG_BATTERY);
-    chr_has_battery = false;
+    prg_sram_size = (h.mapper_flags & NES_FLAG_BATTERY) ? prg_ram_size : 0;
+    chr_sram_size = 0;
   }
 
   uint rom_size = prg_rom_size + chr_rom_size;
@@ -584,20 +571,20 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
   fclose(f);
 
   memset(prg_ram, 0, ram_size);
-  if (sram_path && sram_path[0] && ram_size && (prg_has_battery || chr_has_battery)) {
+  if (sram_path && sram_path[0] && (prg_sram_size || chr_sram_size)) {
     FILE* sram_file = fopen(sram_path, "rb");
     if (sram_file) {
       bool has_error = false;
-      if (prg_ram_size && prg_has_battery) {
-        if (fread(prg_ram, 1, prg_ram_size, f) != prg_ram_size) {
-          memset(prg_ram, 0, prg_ram_size);
+      if (prg_sram_size) {
+        if (fread(prg_ram, 1, prg_sram_size, f) != prg_sram_size) {
+          memset(prg_ram, 0, prg_sram_size);
           errorf("can not read PRG-SRAM from %s: %s\n", sram_path, strerror(errno));
           has_error = true;
         }
       }
-      if (!has_error && chr_ram_size && chr_has_battery) {
-        if (fread(chr_ram, 1, chr_ram_size, f) != chr_ram_size) {
-          memset(chr_ram, 0, chr_ram_size);
+      if (!has_error && chr_sram_size) {
+        if (fread(chr_ram, 1, chr_sram_size, f) != chr_sram_size) {
+          memset(chr_ram, 0, chr_sram_size);
           errorf("can not read CHR-SRAM from %s: %s\n", sram_path, strerror(errno));
         }
       }
@@ -614,8 +601,8 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
   rom->chr_rom_size = chr_rom_size;
   rom->prg_ram_size = prg_ram_size;
   rom->chr_ram_size = chr_ram_size;
-  rom->prg_has_battery = prg_has_battery;
-  rom->chr_has_battery = chr_has_battery;
+  rom->prg_sram_size = prg_sram_size;
+  rom->chr_sram_size = chr_sram_size;
   rom->vert_mirror = (h.mapper_flags & NES_FLAG_VERT_MIRROR);
   rom->has_trainer = (h.mapper_flags & NES_FLAG_TRAINER);
   rom->alt_mirror = (h.mapper_flags & NES_FLAG_ALT_MIRROR);

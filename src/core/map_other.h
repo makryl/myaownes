@@ -1482,7 +1482,7 @@ static void map_namco_175_340_load()
   mn_rom rom = mn_rom_get();
   switch (rom->submapper) {
     case 0:
-      reg->namco_175 = (rom->prg_has_battery || rom->prg_ram_size);
+      reg->namco_175 = (rom->prg_ram_size || rom->prg_sram_size);
       reg->namco_340 = !reg->namco_175;
       break;
     case 1: reg->namco_175 = true; break;

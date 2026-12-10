@@ -42,12 +42,12 @@ struct mn_rom
   uint chr_rom_size;
   uint prg_ram_size;
   uint chr_ram_size;
+  uint prg_sram_size;
+  uint chr_sram_size;
   uint mapper;
   uint submapper;
   uint region;
   bool vert_mirror;
-  bool prg_has_battery;
-  bool chr_has_battery;
   bool has_trainer;
   bool alt_mirror;
   bool mapper_error;

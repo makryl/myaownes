@@ -421,12 +421,9 @@ void app_draw_info()
   ++line;
   app_draw_line(line++, "          ROM %s", !imp.rom || imp.rom->mapper_error ? "ERROR!" : "loaded");
   ++line;
-  app_draw_line(line++, "          %s", imp.rom_info[0]);
-  app_draw_line(line++, "          %s", imp.rom_info[1]);
-  app_draw_line(line++, "          %s", imp.rom_info[2]);
-  app_draw_line(line++, "          %s", imp.rom_info[3]);
-  app_draw_line(line++, "          %s", imp.rom_info[4]);
-  app_draw_line(line++, "          %s", imp.rom_info[5]);
+  for (uint i = 0; i < SDL_arraysize(imp.rom_info); ++i) {
+    app_draw_line(line++, "          %s", imp.rom_info[i]);
+  }
 }
 
 #define K(action) SDL_GetScancodeName(imp.scancode_by_action[action])
