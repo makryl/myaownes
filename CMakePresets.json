@@ -82,7 +82,9 @@
         "CMAKE_OSX_ARCHITECTURES": "x86_64;arm64",
         "CMAKE_OSX_DEPLOYMENT_TARGET": "10.13",
         "CMAKE_MACOSX_BUNDLE": true,
-        "CMAKE_MACOSX_BUNDLE_ICON_FILE": "app.icns"
+        "MACOSX_BUNDLE_BUNDLE_NAME": "MyaowNES",
+        "MACOSX_BUNDLE_GUI_IDENTIFIER": "com.makryl.myaownes",
+        "MACOSX_BUNDLE_ICON_FILE": "app.icns"
       }
     },
     {
