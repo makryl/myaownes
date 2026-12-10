@@ -269,9 +269,10 @@ void app_rewind_scale_up()
 
 void app_rewind_seconds_down()
 {
-  imp.rewind_seconds = (imp.rewind_seconds / 10) * 10;
-  if (imp.rewind_seconds > 0) {
-    imp.rewind_seconds -= 10;
+  uint rewind_seconds = (imp.rewind_seconds / 10) * 10;
+  if (rewind_seconds > 0) {
+    rewind_seconds -= 10;
+    imp.rewind_seconds = rewind_seconds;
     imp.dirty_config = true;
     app_rewind_init();
   }
@@ -279,9 +280,10 @@ void app_rewind_seconds_down()
 
 void app_rewind_seconds_up()
 {
-  imp.rewind_seconds = (imp.rewind_seconds / 10) * 10;
-  if (imp.rewind_seconds < 60) {
-    imp.rewind_seconds += 10;
+  uint rewind_seconds = (imp.rewind_seconds / 10) * 10;
+  if (rewind_seconds < 60) {
+    rewind_seconds += 10;
+    imp.rewind_seconds = rewind_seconds;
     imp.dirty_config = true;
     app_rewind_init();
   }
@@ -289,18 +291,20 @@ void app_rewind_seconds_up()
 
 void app_auto_save_period_down()
 {
-  imp.auto_save_period = (imp.auto_save_period / 30) * 30;
-  if (imp.auto_save_period > 0) {
-    imp.auto_save_period -= 30;
+  uint auto_save_period = (imp.auto_save_period / 30) * 30;
+  if (auto_save_period > 0) {
+    auto_save_period -= 30;
+    imp.auto_save_period = auto_save_period;
     imp.dirty_config = true;
   }
 }
 
 void app_auto_save_period_up()
 {
-  imp.auto_save_period = (imp.auto_save_period / 30) * 30;
-  if (imp.auto_save_period < 300) {
-    imp.auto_save_period += 30;
+  uint auto_save_period = (imp.auto_save_period / 30) * 30;
+  if (auto_save_period < 300) {
+    auto_save_period += 30;
+    imp.auto_save_period = auto_save_period;
     imp.dirty_config = true;
   }
 }

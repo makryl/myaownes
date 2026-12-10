@@ -341,19 +341,19 @@ void app_draw_options()
     case MN_INPUT_LEFT: app_rewind_scale_down(); break;
     case MN_INPUT_RIGHT: app_rewind_scale_up(); break;
   }
-  imp.rewind_seconds = (imp.rewind_seconds / 10) * 10;
-  if (imp.rewind_seconds > 60) {
-    imp.rewind_seconds = 60;
+  uint rewind_seconds = (imp.rewind_seconds / 10) * 10;
+  if (rewind_seconds > 60) {
+    rewind_seconds = 60;
   }
-  switch (app_draw_menu_line_arrows(app_rewind_seconds_labels[imp.rewind_seconds / 10], line++, menu++)) {
+  switch (app_draw_menu_line_arrows(app_rewind_seconds_labels[rewind_seconds / 10], line++, menu++)) {
     case MN_INPUT_LEFT: app_rewind_seconds_down(); break;
     case MN_INPUT_RIGHT: app_rewind_seconds_up(); break;
   }
-  imp.auto_save_period = (imp.auto_save_period / 30) * 30;
-  if (imp.auto_save_period > 300) {
-    imp.auto_save_period = 300;
+  uint auto_save_period = (imp.auto_save_period / 30) * 30;
+  if (auto_save_period > 300) {
+    auto_save_period = 300;
   }
-  switch (app_draw_menu_line_arrows(app_auto_save_period_labels[imp.auto_save_period / 30], line++, menu++)) {
+  switch (app_draw_menu_line_arrows(app_auto_save_period_labels[auto_save_period / 30], line++, menu++)) {
     case MN_INPUT_LEFT: app_auto_save_period_down(); break;
     case MN_INPUT_RIGHT: app_auto_save_period_up(); break;
   }

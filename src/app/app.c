@@ -157,6 +157,9 @@ static void app_rewind_release()
 void app_rewind_init()
 {
   app_rewind_release();
+  if (imp.rewind_seconds == 0) {
+    imp.rewind_seconds = 1; // keep min buffer for network
+  }
   size_t size = 60ULL * imp.rewind_seconds * mn_save_size();
   if (size) {
     imp.rewind_buffer = SDL_malloc(size);
