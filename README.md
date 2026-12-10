@@ -8,7 +8,7 @@ NES emulator written in C, aimed at cycle-accuracy, performance and portability.
 
 This project was started for educational purposes, to improve skills in C, learn assembly and bytecode internals, and lately networking internals.
 
-Emulator supports many mappers: 44 discrete, MMC1-4 and partially MMC5, 36 others.
+Emulator supports all Nintendo licensed mappers and many others.
 
 It passes more than 300 test roms ([log.txt](tests/log.txt), [screenshots](tests/screenshots/)), but still lacks manual testing.
 
@@ -89,7 +89,6 @@ Some ideas and reminders for future:
 - CRT shader
 - More tests:
   - https://www.nesdev.org/wiki/Emulator_tests
-    - mmc5test_v2, mmc5ramsize
     - zapper
     - allpads
   - https://github.com/nesdev-org/MesenTests/tree/main/NES
