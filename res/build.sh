@@ -40,12 +40,14 @@ dpad() {
 icon() {
   magick -size 1024x1024 xc:'#503070FF' -stroke none -font "$1" \
     -fill '#B0D090FF' -pointsize 1024 -gravity center \
-    -draw "text 0,15 '^^'" \
-    -draw "rectangle 0,512 1024,1024" \
+    -draw "text 0,0 '^^'" \
+    -draw "rectangle 0,512 1023,1023" \
     -fill '#503070FF' -pointsize 512 \
-    -draw "text 0,256 '+..+'" \
+    -draw "text 0,192 '+..+'" \
+    \( -size 1024x1024 gradient:'#E0E0E0FF'-'#202020FF' \) -compose PegtopLight -composite \
+    \( -size 1024x1024 radial-gradient:'#C0C0C080'-'#404040FF' \) -compose PegtopLight -composite \
     -alpha set \
-    \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 1024,1024 128,128" \) \
+    \( +clone -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 1023,1023 128,128" \) \
     -compose CopyOpacity -composite \
     -strip "$2"
 }
@@ -81,7 +83,7 @@ xxd -i -n res_ui_png $CUR_DIR/ui_default.png $ROOT_DIR/src/app/res_ui.h
 
 # Icons
 ICON=$CUR_DIR/icon.png
-icon "Roboto-Bold" $ICON
+icon "Ubuntu-Bold" $ICON
 
 # Linux
 magick $ICON -filter Lanczos -resize 128x128 -strip $BUILD_DIR/icon-128.png
