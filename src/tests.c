@@ -2,8 +2,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 #include <math.h>
 #include <SDL3/SDL.h>
 
@@ -608,6 +606,7 @@ typedef struct
   uint chunk2_size;
 } __attribute__((packed)) WavHeader;
 
+#if WRITE_WAV
 static void write_wav_header(FILE* wav_file, uint data_size)
 {
   uint channels = 1;
@@ -631,10 +630,11 @@ static void write_wav_header(FILE* wav_file, uint data_size)
   fseek(wav_file, 0, SEEK_SET);
   fwrite(&header, sizeof(WavHeader), 1, wav_file);
 }
+static uint wav_size;
+#endif
 
 static uint audio_data[512 * 4096];
 static uint audio_size;
-static uint wav_size;
 
 static uint db_to_uint(double db, double min_db)
 {
@@ -763,6 +763,8 @@ static uint run_test_step(TestStep step, bool audio, FILE* wav_file)
 #if WRITE_WAV
       fwrite(mn_audio_data(), 1, mn_audio_size(), wav_file);
       wav_size += mn_audio_size();
+#else
+      (void)wav_file;
 #endif
     }
     return calc_crc((u8*)audio_data, audio_size * 256 * 4);

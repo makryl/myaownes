@@ -5,6 +5,9 @@
 #include "dev.h"
 #include "common.h"
 
+#define CPU_TRACE_INSTR 0
+#define CPU_TRACE_NESTEST 0
+
 enum
 {
   CPU_ITR_RESET = 0xFFFC,
@@ -75,9 +78,9 @@ static struct Cpu
   bool pal: 1;
 } cpu;
 
-#define cpu_trace(fmt, ...)                                                                                            \
-  tracef("CPU pc=%04X s=%02X p=%02X a=%02X x=%02X y=%02X sl=%-3d dot=%-3d cyc=%-10d  " fmt "\n", cpu.pc, cpu.s, cpu.p, \
-         cpu.a, cpu.x, cpu.y, ppu_sl(), ppu_dot(), cpu.cyc __VA_OPT__(, ) __VA_ARGS__)
+#define cpu_trace(fmt, ...)                                                                                        \
+  mn_tracef("CPU pc=%04X s=%02X p=%02X a=%02X x=%02X y=%02X sl=%-3d dot=%-3d cyc=%-10d  " fmt "\n", cpu.pc, cpu.s, \
+            cpu.p, cpu.a, cpu.x, cpu.y, ppu_sl(), ppu_dot(), cpu.cyc __VA_OPT__(, ) __VA_ARGS__)
 
 uint cpu_size() { return sizeof(cpu); }
 void* cpu_data() { return &cpu; }
@@ -224,7 +227,7 @@ static void cpu_write_addr(uint addr, uint val)
   cpu_write_addr_direct(addr, val);
 }
 
-#if MN_TRACE_CPU
+#if CPU_TRACE_INSTR
 static struct
 {
   struct Cpu cpu;
@@ -239,9 +242,9 @@ static struct
 
 #define trace_addr0(code) trace.addr0 = code
 #define trace_addr(code) trace.addr = code, trace.val = cpu_read_addr_raw(trace.addr, true), trace.addr
-#define trace_tick(fmt, ...)                                                                                       \
-  tracef(fmt "  A:%02X X:%02X Y:%02X P:%02X SP:%02X PPU:%3d,%3d CYC:%d\n" __VA_OPT__(, ) __VA_ARGS__, trace.cpu.a, \
-         trace.cpu.x, trace.cpu.y, trace.cpu.p, trace.cpu.s, trace.ppu_sl, trace.ppu_dot, trace.cpu_cyc)
+#define trace_tick(fmt, ...)                                                                                          \
+  mn_tracef(fmt "  A:%02X X:%02X Y:%02X P:%02X SP:%02X PPU:%3d,%3d CYC:%d\n" __VA_OPT__(, ) __VA_ARGS__, trace.cpu.a, \
+            trace.cpu.x, trace.cpu.y, trace.cpu.p, trace.cpu.s, trace.ppu_sl, trace.ppu_dot, trace.cpu_cyc)
 #define trace_tick0(fmt, ...) \
   trace_tick("%04X  %02X       %4s " fmt, trace.cpu.pc, pc0, trace.opname __VA_OPT__(, ) __VA_ARGS__);
 #define trace_tick1(fmt, ...) \
@@ -633,13 +636,11 @@ static void cpu_op_NOP(uint am) { cpu_read(am); }
 static void cpu_op_KIL(uint)
 {
   cpu.pc = ((cpu.pc - 1) & 0xFFFF);
-#if MN_ERROR
   static uint last_kil_cyc = 0;
   if (cpu.cyc - last_kil_cyc > 100) {
-    errorf("KIL $%02X cyc=%d\n", cpu_read_addr_raw(cpu.pc, true), cpu.cyc);
+    mn_errorf("KIL $%02X cyc=%d\n", cpu_read_addr_raw(cpu.pc, true), cpu.cyc);
   }
   last_kil_cyc = cpu.cyc;
-#endif
 }
 
 static void cpu_op_SLO(uint am) { cpu_ora(cpu_read_write(am, cpu_asl)); }
@@ -715,7 +716,7 @@ static void cpu_itr_exec()
   cpu.reset = false;
   cpu.brk = false;
 
-#if MN_TRACE_NESTEST
+#if CPU_TRACE_NESTEST
   if (addr == CPU_ITR_RESET) {
     cpu.pc = 0xC000;
   }
@@ -797,7 +798,7 @@ void cpu_tick()
     cpu_itr_exec();
   }
 
-#if MN_TRACE_CPU
+#if CPU_TRACE_INSTR
   trace.cpu = cpu;
   trace.cpu_cyc = cpu.cyc;
   trace.ppu_dot = ppu_dot();
@@ -856,7 +857,7 @@ L(3, 7, X(ISB, NDX), X(SBC, IMM), X(ISB, NDY), X(ISB, ABY), X(ISB, ZPG), X(ISB, 
     // clang-format on
   }
 
-#if MN_TRACE_NESTEST
+#if CPU_TRACE_NESTEST
   if (cpu.cyc > 26554) {
     fflush(stdout);
     __builtin_trap();

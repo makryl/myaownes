@@ -174,14 +174,10 @@ MN_CACHE_LINE static struct Ppu
   bool sprite_fetch_done: 1;
 } ppu;
 
-#if MN_TRACE_PPU
-#define ppu_trace(fmt, ...)                                                                                     \
-  tracef("PPU c=%02X m=%02X s=%02X v=%04X t=%04X x=%02X w=%d o=%02X sl=%-3d dot=%-3d cpu_cyc=%-10d  " fmt "\n", \
-         ppu.ctrl, ppu.mask, ppu.status, ppu.v, ppu.t, ppu.x, ppu.write_latch, ppu.oam_data, ppu.sl, ppu.dot,   \
-         cpu_cyc() __VA_OPT__(, ) __VA_ARGS__);
-#else
-#define ppu_trace(fmt, ...) (void)0
-#endif
+#define ppu_trace(fmt, ...)                                                                                        \
+  mn_tracef("PPU c=%02X m=%02X s=%02X v=%04X t=%04X x=%02X w=%d o=%02X sl=%-3d dot=%-3d cpu_cyc=%-10d  " fmt "\n", \
+            ppu.ctrl, ppu.mask, ppu.status, ppu.v, ppu.t, ppu.x, ppu.write_latch, ppu.oam_data, ppu.sl, ppu.dot,   \
+            cpu_cyc() __VA_OPT__(, ) __VA_ARGS__);
 
 uint ppu_size() { return sizeof(ppu); }
 void* ppu_data() { return &ppu; }

@@ -5,7 +5,8 @@
 #include "apu.h"
 #include "map.h"
 #include "common.h"
-#include <errno.h>
+
+#define DEV_TRACE_BLARGG 0
 
 struct NESHeader
 {
@@ -165,8 +166,8 @@ void mn_frame()
     vblank_before = ppu_vblank();
     cpu_tick();
   } while (vblank_before || !ppu_vblank());
-#if MN_TRACE_BLARGG
-  tracef("\e[2J\e[Hstatus=%02X\n%s\n", *mn_rom_get()->prg_ram, (const char*)mn_rom_get()->prg_ram + 4);
+#if DEV_TRACE_BLARGG
+  mn_tracef("\e[2J\e[Hstatus=%02X\n%s\n", *mn_rom_get()->prg_ram, (const char*)mn_rom_get()->prg_ram + 4);
 #endif
 }
 
@@ -262,12 +263,12 @@ bool mn_save_data(void* data, uint size)
 {
   mn_rom rom = mn_rom_get();
   if (!rom) {
-    errorf("no active rom set\n");
+    mn_errorf("no active rom set\n");
     return false;
   }
   uint expected_size = mn_save_size();
   if (size < expected_size) {
-    errorf("save size %d to small, expected %d\n", size, expected_size);
+    mn_errorf("save size %d to small, expected %d\n", size, expected_size);
     return false;
   }
   u8* ptr = data;
@@ -296,12 +297,12 @@ bool mn_load_data(const void* data, uint size)
 {
   mn_rom rom = mn_rom_get();
   if (!rom) {
-    errorf("no active rom set\n");
+    mn_errorf("no active rom set\n");
     return false;
   }
   uint expected_size = mn_save_size();
   if (size < expected_size) {
-    errorf("save size %d to small, expected %d\n", size, expected_size);
+    mn_errorf("save size %d to small, expected %d\n", size, expected_size);
     return false;
   }
   const u8* ptr = data;
@@ -330,50 +331,50 @@ bool mn_save_file(const char* path)
 {
   mn_rom rom = mn_rom_get();
   if (!rom) {
-    errorf("no active rom set\n");
+    mn_errorf("no active rom set\n");
     return false;
   }
   FILE* f = fopen(path, "wb");
   if (!f) {
-    errorf("can not open for write %s: %s\n", path, strerror(errno));
+    mn_errorf("can not open for write %s: %s\n", path, strerror(errno));
     return false;
   }
   const char* err_fmt = "can not write file %s: %s\n";
   if (fwrite(dev_data(), 1, dev_size(), f) != dev_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fwrite(apu_data(), 1, apu_size(), f) != apu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fwrite(cpu_data(), 1, cpu_size(), f) != cpu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fwrite(ppu_data(), 1, ppu_size(), f) != ppu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fwrite(map_data(), 1, map_size(), f) != map_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (rom->prg_ram && rom->prg_ram_size) {
     if (fwrite(rom->prg_ram, 1, rom->prg_ram_size, f) != rom->prg_ram_size) {
-      errorf(err_fmt, path, strerror(errno));
+      mn_errorf(err_fmt, path, strerror(errno));
       fclose(f);
       return false;
     }
   }
   if (rom->chr_ram && rom->chr_ram_size) {
     if (fwrite(rom->chr_ram, 1, rom->chr_ram_size, f) != rom->chr_ram_size) {
-      errorf(err_fmt, path, strerror(errno));
+      mn_errorf(err_fmt, path, strerror(errno));
       fclose(f);
       return false;
     }
@@ -386,50 +387,50 @@ bool mn_load_file(const char* path)
 {
   mn_rom rom = mn_rom_get();
   if (!rom) {
-    errorf("no active rom set\n");
+    mn_errorf("no active rom set\n");
     return false;
   }
   FILE* f = fopen(path, "rb");
   if (!f) {
-    errorf("can not open for read %s: %s\n", path, strerror(errno));
+    mn_errorf("can not open for read %s: %s\n", path, strerror(errno));
     return false;
   }
   const char* err_fmt = "can not read file %s: %s\n";
   if (fread(dev_data(), 1, dev_size(), f) != dev_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fread(apu_data(), 1, apu_size(), f) != apu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fread(cpu_data(), 1, cpu_size(), f) != cpu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fread(ppu_data(), 1, ppu_size(), f) != ppu_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (fread(map_data(), 1, map_size(), f) != map_size()) {
-    errorf(err_fmt, path, strerror(errno));
+    mn_errorf(err_fmt, path, strerror(errno));
     fclose(f);
     return false;
   }
   if (rom->prg_ram && rom->prg_ram_size) {
     if (fread(rom->prg_ram, 1, rom->prg_ram_size, f) != rom->prg_ram_size) {
-      errorf(err_fmt, path, strerror(errno));
+      mn_errorf(err_fmt, path, strerror(errno));
       fclose(f);
       return false;
     }
   }
   if (rom->chr_ram && rom->chr_ram_size) {
     if (fread(rom->chr_ram, 1, rom->chr_ram_size, f) != rom->chr_ram_size) {
-      errorf(err_fmt, path, strerror(errno));
+      mn_errorf(err_fmt, path, strerror(errno));
       fclose(f);
       return false;
     }
@@ -442,7 +443,7 @@ bool mn_rom_save(const char* sram_path)
 {
   mn_rom rom = mn_rom_get();
   if (!rom) {
-    errorf("no active rom set\n");
+    mn_errorf("no active rom set\n");
     return false;
   }
   if ((!rom->prg_ram || !rom->prg_sram_size) && (!rom->chr_ram || !rom->chr_sram_size)) {
@@ -450,20 +451,20 @@ bool mn_rom_save(const char* sram_path)
   }
   FILE* f = fopen(sram_path, "wb");
   if (!f) {
-    errorf("can not open for write %s: %s\n", sram_path, strerror(errno));
+    mn_errorf("can not open for write %s: %s\n", sram_path, strerror(errno));
     return false;
   }
   const char* err_fmt = "can not write file %s: %s\n";
   if (rom->prg_ram && rom->prg_sram_size) {
     if (fwrite(rom->prg_ram, 1, rom->prg_sram_size, f) != rom->prg_sram_size) {
-      errorf(err_fmt, sram_path, strerror(errno));
+      mn_errorf(err_fmt, sram_path, strerror(errno));
       fclose(f);
       return false;
     }
   }
   if (rom->chr_ram && rom->chr_sram_size) {
     if (fwrite(rom->chr_ram, 1, rom->chr_sram_size, f) != rom->chr_sram_size) {
-      errorf(err_fmt, sram_path, strerror(errno));
+      mn_errorf(err_fmt, sram_path, strerror(errno));
       fclose(f);
       return false;
     }
@@ -476,24 +477,24 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
 {
   FILE* f = fopen(rom_path, "rb");
   if (!f) {
-    errorf("can not open %s: %s\n", rom_path, strerror(errno));
+    mn_errorf("can not open %s: %s\n", rom_path, strerror(errno));
     return nullptr;
   }
 
   struct NESHeader h;
   if (!fread(&h, sizeof(h), 1, f)) {
-    errorf("can not read header from %s: %s\n", rom_path, strerror(errno));
+    mn_errorf("can not read header from %s: %s\n", rom_path, strerror(errno));
     fclose(f);
     return nullptr;
   }
   if (h.magic[0] != 'N' || h.magic[1] != 'E' || h.magic[2] != 'S' || h.magic[3] != 0x1A) {
-    errorf("not NES file %s\n", rom_path);
+    mn_errorf("not NES file %s\n", rom_path);
     fclose(f);
     return nullptr;
   }
 
   if (h.prg_pages == 0) {
-    errorf("no rom_pages in %s\n", rom_path);
+    mn_errorf("no rom_pages in %s\n", rom_path);
     fclose(f);
     return nullptr;
   }
@@ -553,7 +554,7 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
   u8* prg_ram = chr_rom + chr_rom_size;
   u8* chr_ram = prg_ram + prg_ram_size;
   if (!mem) {
-    errorf("no memory (%d) for %s and %s", (int)total_size, rom_path, sram_path);
+    mn_errorf("no memory (%d) for %s and %s", (int)total_size, rom_path, sram_path);
     fclose(f);
     return nullptr;
   }
@@ -563,7 +564,7 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
   }
 
   if (fread(prg_rom, 1, rom_size, f) != rom_size) {
-    errorf("can not read data from %s: %s\n", rom_path, strerror(errno));
+    mn_errorf("can not read data from %s: %s\n", rom_path, strerror(errno));
     fclose(f);
     free(mem);
     return nullptr;
@@ -578,14 +579,14 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
       if (prg_sram_size) {
         if (fread(prg_ram, 1, prg_sram_size, f) != prg_sram_size) {
           memset(prg_ram, 0, prg_sram_size);
-          errorf("can not read PRG-SRAM from %s: %s\n", sram_path, strerror(errno));
+          mn_errorf("can not read PRG-SRAM from %s: %s\n", sram_path, strerror(errno));
           has_error = true;
         }
       }
       if (!has_error && chr_sram_size) {
         if (fread(chr_ram, 1, chr_sram_size, f) != chr_sram_size) {
           memset(chr_ram, 0, chr_sram_size);
-          errorf("can not read CHR-SRAM from %s: %s\n", sram_path, strerror(errno));
+          mn_errorf("can not read CHR-SRAM from %s: %s\n", sram_path, strerror(errno));
         }
       }
       fclose(f);

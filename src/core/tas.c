@@ -1,6 +1,5 @@
 #include "myaownes.h"
 #include "common.h"
-#include <errno.h>
 
 enum
 {
@@ -15,7 +14,7 @@ mn_tas mn_tas_load(const char* path)
 {
   FILE* f = fopen(path, "rb");
   if (!f) {
-    errorf("can not open %s: %s\n", path, strerror(errno));
+    mn_errorf("can not open %s: %s\n", path, strerror(errno));
     return nullptr;
   }
 
@@ -32,7 +31,7 @@ mn_tas mn_tas_load(const char* path)
   uint size = sizeof(struct mn_tas) + sizeof(uint) * 3 * frames;
   u8* mem = malloc(size);
   if (!mem) {
-    errorf("no memory (%u) for %s", size, path);
+    mn_errorf("no memory (%u) for %s", size, path);
     fclose(f);
     return nullptr;
   }

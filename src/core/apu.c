@@ -4,7 +4,11 @@
 #include "common.h"
 #include <math.h>
 
+#define APU_TRACE_COMMON 0
+#define APU_TRACE_DMC 0
 #define APU_MIX_LUT_APPROX 0
+#define APU_FILTER_BITS 30
+#define APU_PI 3.14159265358979323846
 
 enum
 {
@@ -227,11 +231,9 @@ static bool apu_is_put_phase() { return (cpu_cyc() & 1); }
 static bool apu_is_get_phase() { return !apu_is_put_phase(); }
 void apu_fast(bool enabled) { apu.fast_mode = enabled; }
 
-#define APU_FILTER_BITS 30
-
 static i64 apu_filter_alpha(double ff, double of)
 {
-  double a = exp(-2.0 * M_PI * ff / of);
+  double a = exp(-2.0 * APU_PI * ff / of);
   return (i64)(a * (1LL << APU_FILTER_BITS) + 0.5);
 }
 
@@ -359,15 +361,21 @@ static uint apu_get_status()
   return status;
 }
 
-#if MN_TRACE_APU
-#define apu_trace(fmt, ...)                                                                                          \
-  tracef("APU phase=%s status=%02X apu_half_cyc=%-10d cpu_cyc=%-10d  " fmt "\n", apu_is_put_phase() ? "PUT" : "GET", \
-         apu_get_status(), apu.cyc, cpu_cyc() __VA_OPT__(, ) __VA_ARGS__)
+#define apu_trace(fmt, ...)                                                         \
+  mn_tracef("APU phase=%s status=%02X apu_half_cyc=%-10d cpu_cyc=%-10d  " fmt "\n", \
+            apu_is_put_phase() ? "PUT" : "GET", apu_get_status(), apu.cyc, cpu_cyc() __VA_OPT__(, ) __VA_ARGS__)
+
+#if APU_TRACE_COMMON
+#define apu_trace_common(fmt, ...) apu_trace(fmt __VA_OPT__(, ) __VA_ARGS__)
+#else
+#define apu_trace_common(fmt, ...) (void)0
+#endif
+
+#if APU_TRACE_DMC
 #define apu_trace_dmc(fmt, ...)                                                                                   \
   apu_trace(fmt " dmc_len=%d dmc_has_buf=%d dmc_out_bit=%d dmc_timer=%d" __VA_OPT__(, ) __VA_ARGS__, apu.dmc_len, \
             apu.dmc_has_buf, apu.dmc_out_bit, apu.dmc_timer)
 #else
-#define apu_trace(fmt, ...) (void)0
 #define apu_trace_dmc(fmt, ...) (void)0
 #endif
 
@@ -580,13 +588,13 @@ uint apu_bus_read(uint addr, uint val, bool trace)
       case 0x1A: val = apu.dmc_val; break;
     }
   }
-  apu_trace("read addr=%04X val=%02X", addr, val);
+  apu_trace_common("read addr=%04X val=%02X", addr, val);
   return val;
 }
 
 void apu_bus_write(uint addr, uint val)
 {
-  apu_trace("write addr=%04X val=%02X", addr, val);
+  apu_trace_common("write addr=%04X val=%02X", addr, val);
   apu.sample_dirty = true;
   switch (addr & 0x1F) {
     case 0x00:
@@ -1017,10 +1025,10 @@ static int apu_mix_dither(int sample, int mask)
 static int apu_mix_clip(int sample)
 {
   if (sample > 32767) {
-    tracef("clip %08X -> %08X\n", sample, 32767);
+    apu_trace_common("clip %08X -> %08X\n", sample, 32767);
     sample = 32767;
   } else if (sample < -32768) {
-    tracef("clip %08X -> %08X\n", sample, -32768);
+    apu_trace_common("clip %08X -> %08X\n", sample, -32768);
     sample = -32768;
   }
   return sample;
@@ -1053,7 +1061,7 @@ void apu_tick()
   if (apu.cyc_reset > 0) {
     if (--apu.cyc_reset == 0) {
       apu.cyc = 0;
-      apu_trace("reset");
+      apu_trace_common("reset");
     }
   }
 
@@ -1072,8 +1080,8 @@ void apu_tick()
   if (apu.step_env) {
     apu.step_env = false;
     apu_update_env();
-    apu_trace("env pulse1_decay=%d pulse2_decay=%d triangle_linear=%d noise_decay=%d", apu.pulse1_env_decay,
-              apu.pulse2_env_decay, apu.triangle_linear_val, apu.noise_env_decay);
+    apu_trace_common("env pulse1_decay=%d pulse2_decay=%d triangle_linear=%d noise_decay=%d", apu.pulse1_env_decay,
+                     apu.pulse2_env_decay, apu.triangle_linear_val, apu.noise_env_decay);
   } else if (apu.cyc == apu_dyn.step1 || apu.cyc == apu_dyn.step2 || apu.cyc == apu_dyn.step3 || apu.cyc == last_step
              || (apu.mode5 && apu.cyc_reset == 2))
   {
@@ -1083,8 +1091,8 @@ void apu_tick()
   if (apu.step_len) {
     apu.step_len = false;
     apu_update_len_put();
-    apu_trace("len pulse1_len=%d pulse2_len=%d triangle_len=%d noise_len=%d", apu.pulse1_len, apu.pulse2_len,
-              apu.triangle_len, apu.noise_len);
+    apu_trace_common("len pulse1_len=%d pulse2_len=%d triangle_len=%d noise_len=%d", apu.pulse1_len, apu.pulse2_len,
+                     apu.triangle_len, apu.noise_len);
   } else if (apu.cyc == apu_dyn.step2 || apu.cyc == last_step || (apu.mode5 && apu.cyc_reset == 2)) {
     apu.step_len = true;
     apu_update_len_get();
@@ -1096,7 +1104,7 @@ void apu_tick()
         apu.frame_irq = true;
         apu.irq_dirty = true;
       }
-      apu_trace("frame irq");
+      apu_trace_common("frame irq");
     }
   }
   if (apu.cyc == last_step + 2) {
