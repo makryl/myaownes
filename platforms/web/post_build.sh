@@ -16,11 +16,6 @@ PAGES_DIR=$BUILD_DIR/pages
   base64 -w 0 $ROOT_DIR/res/ui_scifi.png) | \
   awk 'NR==1{b1=$0;next} NR==2{b2=$0;next} NR==3{b3=$0;next} NR==4{b4=$0;next} NR==5{b5=$0;next} {gsub(/%%HTML%%/,b1); gsub(/%%ATLAS0%%/,b2); gsub(/%%ATLAS1%%/,b3); gsub(/%%ATLAS2%%/,b4); gsub(/%%ATLAS3%%/,b5); print}' - $CUR_DIR/embed.html > $BUILD_DIR/embed.html
 
-# Additional files
-cp $ROOT_DIR/LICENSE.txt $BUILD_DIR/
-cp $ROOT_DIR/README.md $BUILD_DIR/
-cp $CUR_DIR/embed.js $BUILD_DIR/
-
 # Pages
 mkdir -p $PAGES_DIR
 cp $BUILD_DIR/index.html $PAGES_DIR/

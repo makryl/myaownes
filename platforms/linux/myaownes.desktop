@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MyaowNES
+Comment=NES Emulator
+Exec=myaownes %f
+Icon=myaownes
+StartupWMClass=com.makryl.myaownes
+Categories=Game;Emulator;
+MimeType=application/x-nes-rom;application/x-nintendo-nes-rom;audio/x-nsf;

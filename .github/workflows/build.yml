@@ -80,7 +80,7 @@ jobs:
           cmake --preset Linux-Release -DCMAKE_C_FLAGS="-fprofile-use -Wno-missing-profile -Wno-coverage-mismatch" -DCMAKE_EXE_LINKER_FLAGS="-fprofile-use"
           cmake --build build/Linux-Release --clean-first --target install
 
-          zip -j dist/myaownes_${VERSION}_linux_x64.zip LICENSE.txt README.md dist/Linux-Release/*
+          (cd dist/Linux-Release && zip -r ../myaownes_${VERSION}_linux_x64.zip *)
 
       - uses: actions/upload-artifact@v7
         with:
@@ -116,7 +116,7 @@ jobs:
           cmake --preset Windows-Release -DCMAKE_C_FLAGS="-fprofile-use -Wno-missing-profile -Wno-coverage-mismatch" -DCMAKE_EXE_LINKER_FLAGS="-fprofile-use -mwindows"
           cmake --build build/Windows-Release --clean-first --target install
 
-          zip -j dist/myaownes_${VERSION}_windows_x64.zip LICENSE.txt README.md dist/Windows-Release/*
+          (cd dist/Windows-Release && zip -r ../myaownes_${VERSION}_windows_x64.zip *)
 
       - uses: actions/upload-artifact@v7
         with:
@@ -144,9 +144,6 @@ jobs:
           cmake --preset MacOS-Release -DCMAKE_C_FLAGS="-fprofile-use=pgo.profdata" -DCMAKE_EXE_LINKER_FLAGS="-fprofile-use=pgo.profdata"
           cmake --build build/MacOS-Release --clean-first --target install
 
-          RES_DIR=dist/MacOS-Release/myaownes.app/Contents/Resources
-          mkdir -p $RES_DIR
-          cp LICENSE.txt README.md platforms/macos/app.icns $RES_DIR/
           (cd dist/MacOS-Release && zip -r ../myaownes_${VERSION}_macos_universal.zip *)
 
       - uses: actions/upload-artifact@v7

@@ -86,6 +86,7 @@ ICON=$CUR_DIR/icon.png
 icon "Ubuntu-Bold" $ICON
 
 # Linux
+magick $ICON -filter Lanczos -resize 256x256 -strip $ROOT_DIR/platforms/linux/myaownes.png
 magick $ICON -filter Lanczos -resize 128x128 -strip $BUILD_DIR/icon-128.png
 xxd -i -n res_icon_png $BUILD_DIR/icon-128.png $ROOT_DIR/src/app/res_icon.h
 
