@@ -178,6 +178,8 @@ typedef struct
   u8 irq_latch;
   u8 irq_reload;
   u8 irq_enabled;
+  u8 irq_clear;
+  u8 irq_clear_val;
   u8 nec_irq;
   u8 mcacc_irq;
   u8 alt_mirror;
@@ -300,9 +302,12 @@ static bool map_mmc3_cpu_write(uint addr, uint val)
       return true;
     case 0xC000: reg->irq_latch = val; return true;
     case 0xC001:
-      reg->irq_reload = 1;
-      if (reg->mcacc_irq) {
-        reg->irq_filter = 0;
+      reg->irq_counter |= reg->irq_clear_val;
+      if (!reg->irq_clear) {
+        reg->irq_reload = 1;
+        if (reg->mcacc_irq) {
+          reg->irq_filter = 0;
+        }
       }
       return true;
     case 0xE000:
@@ -330,6 +335,7 @@ static void map_mmc3_irq_clock()
   if (reg->irq_counter == 0 && reg->irq_enabled && (reg->irq_reload || !reg->nec_irq || reg->irq_latch)) {
     map_irq(true);
   }
+  reg->irq_clear = reg->irq_reload;
   reg->irq_reload = 0;
 }
 
@@ -379,8 +385,24 @@ static void map_mmc3_load()
 {
   map_mmc3* reg = (map_mmc3*)map_reg();
   mn_rom rom = mn_rom_get();
-  reg->mcacc_irq = (rom->submapper == 3);
-  reg->nec_irq = (rom->submapper == 4);
+  switch (rom->submapper) {
+    case 0: // Sharp MMC3B/MMC3C (Sharp MMC3A IRQ behaves like NEC)
+      reg->irq_clear_val = 0x80;
+      break;
+    case 1: // MMC6
+      reg->irq_clear_val = 0xFF;
+      break;
+    case 2: // Sharp MMC3C + fixed mirroring
+      reg->irq_clear_val = 0x80;
+      break;
+    case 3: // MC-ACC MMC3
+      reg->mcacc_irq = true;
+      break;
+    case 4: // NEC MMC3
+      reg->nec_irq = true;
+      reg->irq_clear_val = 0xFF; // todo: NEC rev.A: 0xF0, rev.B/C: 0xFF
+      break;
+  }
   map_mmc3_load_common();
 }
 
