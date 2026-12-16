@@ -464,6 +464,18 @@ static TestParams tests[] = {
   { "nes-test-roms/PPU/vbl_nmi_timing/5.nmi_suppression.nes", MN_REGION_NTSC, 0, 0, { { 0xB2955A03, 166, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/vbl_nmi_timing/6.nmi_disable.nes", MN_REGION_NTSC, 0, 0, { { 0xFD58C6AA, 109, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/vbl_nmi_timing/7.nmi_timing.nes", MN_REGION_NTSC, 0, 0, { { 0xE5553CE0, 109, 0x00, 0 } } }, //
+  { "nes-test-roms/PPU/sprite_evaluation_test.nes", MN_REGION_NTSC, 0, 0,
+    { { 0xA8F1BAF1, 4, 0, 0 },
+      { 0xD2CAE6C0, 2, MN_INPUT_RIGHT, 0 },
+      { 0xD2CAE6C0, 2, 0, 0 },
+      { 0x62C191D8, 2, MN_INPUT_RIGHT, 0 },
+      { 0x62C191D8, 2, 0, 0 },
+      { 0x29FB3DBD, 2, MN_INPUT_RIGHT, 0 },
+      { 0x29FB3DBD, 2, 0, 0 },
+      { 0xD2CAE6C0, 2, MN_INPUT_RIGHT, 0 },
+      { 0xD2CAE6C0, 2, 0, 0 },
+      { 0x213C9CD4, 2, MN_INPUT_RIGHT, 0 } } }, //
+  { "nes-test-roms/PPU/sprite_evaluation_test(2).nes", MN_REGION_NTSC, 0, 0, { { 0x5783538C, 5, 0x00, 0 } } }, //
 };
 // clang-format on
 

@@ -371,4 +371,6 @@
   OK | 0xB2955A03 | nes-test-roms/PPU/vbl_nmi_timing/5.nmi_suppression.nes
   OK | 0xFD58C6AA | nes-test-roms/PPU/vbl_nmi_timing/6.nmi_disable.nes
   OK | 0xE5553CE0 | nes-test-roms/PPU/vbl_nmi_timing/7.nmi_timing.nes
-  OK | 0  / 373 | TOTAL ERRORS
+  OK | 0x213C9CD4 | nes-test-roms/PPU/sprite_evaluation_test.nes
+  OK | 0x5783538C | nes-test-roms/PPU/sprite_evaluation_test(2).nes
+  OK | 0  / 375 | TOTAL ERRORS

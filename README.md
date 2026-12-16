@@ -91,8 +91,6 @@ Some ideas and reminders for future:
   - https://www.nesdev.org/wiki/Emulator_tests
     - zapper
     - allpads
-  - https://github.com/nesdev-org/MesenTests/tree/main/NES
-    - sprite_evaluation_test(2), sprite_evaluation_test
   - https://github.com/bbbradsmith/nes-audio-tests
   - https://github.com/pinobatch/little-things-nes
 
