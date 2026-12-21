@@ -88,7 +88,6 @@ MN_CACHE_LINE static uint ppu_palette[64] = {
 
 static const float ppu_tint_accent = 0.816328f;
 static const uint ppu_rw_delay = 5;
-static const uint ppu_mask_delay = 2;
 
 typedef struct
 {
@@ -152,7 +151,6 @@ MN_CACHE_LINE static struct Ppu
   uint read_buf;
   uint read_delay;
   uint write_delay;
-  uint mask_delay;
   uint swap_v_delay;
 
   bool fast_mode: 1;
@@ -161,6 +159,8 @@ MN_CACHE_LINE static struct Ppu
   bool read: 1;
   bool write_latch: 1;
   bool render_enabled: 1;
+  bool back_enabled: 1;
+  bool sprite_enabled: 1;
   bool odd_frame: 1;
   bool suppress_vblank: 1;
   bool check_nmi: 1;
@@ -447,7 +447,6 @@ void ppu_bus_write(uint addr, uint val)
       break;
     case PPU_REG_MASK:
       ppu.mask = val;
-      ppu.mask_delay = ppu_mask_delay;
       ppu.pam_mask = (ppu.mask & PPU_MASK_GRAY) ? 0x30 : 0x3F;
       break;
     case PPU_REG_OAMADDR:
@@ -700,6 +699,17 @@ static void ppu_fetch_sprites()
     case 5: {
       ppu_addr_hi(ppu.nt);
       ppu.lo = ppu_read();
+
+      if (i < ppu.sprite_eval_count) {
+        if (ppu.sprite_flip_horiz) {
+          ppu.lo = ((ppu.lo & 0xF0) >> 4) | ((ppu.lo & 0x0F) << 4);
+          ppu.lo = ((ppu.lo & 0xCC) >> 2) | ((ppu.lo & 0x33) << 2);
+          ppu.lo = ((ppu.lo & 0xAA) >> 1) | ((ppu.lo & 0x55) << 1);
+        }
+        ppu.sprite[i].shift_lo = ppu.lo;
+      } else {
+        ppu.sprite[i].shift_lo = 0;
+      }
       break;
     }
     case 6: {
@@ -712,17 +722,12 @@ static void ppu_fetch_sprites()
 
       if (i < ppu.sprite_eval_count) {
         if (ppu.sprite_flip_horiz) {
-          ppu.lo = ((ppu.lo & 0xF0) >> 4) | ((ppu.lo & 0x0F) << 4);
-          ppu.lo = ((ppu.lo & 0xCC) >> 2) | ((ppu.lo & 0x33) << 2);
-          ppu.lo = ((ppu.lo & 0xAA) >> 1) | ((ppu.lo & 0x55) << 1);
           ppu.hi = ((ppu.hi & 0xF0) >> 4) | ((ppu.hi & 0x0F) << 4);
           ppu.hi = ((ppu.hi & 0xCC) >> 2) | ((ppu.hi & 0x33) << 2);
           ppu.hi = ((ppu.hi & 0xAA) >> 1) | ((ppu.hi & 0x55) << 1);
         }
-        ppu.sprite[i].shift_lo = ppu.lo;
         ppu.sprite[i].shift_hi = ppu.hi;
       } else {
-        ppu.sprite[i].shift_lo = 0;
         ppu.sprite[i].shift_hi = 0;
       }
       break;
@@ -815,7 +820,7 @@ static void ppu_fetch()
 static void ppu_render_pixel(uint x)
 {
   uint pixel_back = 0;
-  if ((ppu.mask & PPU_MASK_BACK) && (x >= 8 || (ppu.mask & PPU_MASK_SHOW_LEFT_BACK))) {
+  if (ppu.back_enabled && (x >= 8 || (ppu.mask & PPU_MASK_SHOW_LEFT_BACK))) {
     uint bit_mask = 0x8000 >> ppu.x;
     uint p0 = (ppu.shift_tile_lo & bit_mask);
     uint p1 = (ppu.shift_tile_hi & bit_mask);
@@ -829,25 +834,27 @@ static void ppu_render_pixel(uint x)
   uint pixel_sprite = 0;
   bool sprite_priority = false;
   bool sprite0_hit = false;
-  bool sprite_enabled = (ppu.mask & PPU_MASK_SPRITE);
   bool sprite_allowed = (x >= 8 || (ppu.mask & PPU_MASK_SHOW_LEFT_SPRITE));
   if (ppu.sprite_shift_x > 0) {
     --ppu.sprite_shift_x;
   } else {
     for (uint i = 0; i < 8; ++i) {
-      if (sprite_enabled && ppu.sprite[i].shift_x == 0) {
-        uint p0 = (ppu.sprite[i].shift_lo & 0x80);
-        uint p1 = (ppu.sprite[i].shift_hi & 0x80);
-        if (!pixel_sprite && (p0 | p1) && sprite_allowed) {
-          pixel_sprite = (p0 > 0) | ((p1 > 0) << 1) | 0x10 | ((ppu.sprite[i].attr & 0x03) << 2);
-          sprite_priority = (ppu.sprite[i].attr & PPU_SPRITE_PRIORITY) == 0;
-          sprite0_hit = (i == 0 && ppu.sprite_render_has0);
-        }
-        ppu.sprite[i].shift_lo <<= 1;
-        ppu.sprite[i].shift_hi <<= 1;
-      }
       if (ppu.sprite[i].shift_x > 0) {
         --ppu.sprite[i].shift_x;
+      } else {
+        if (ppu.sprite_enabled) {
+          uint p0 = (ppu.sprite[i].shift_lo & 0x80);
+          uint p1 = (ppu.sprite[i].shift_hi & 0x80);
+          if (!pixel_sprite && (p0 | p1) && sprite_allowed) {
+            pixel_sprite = (p0 > 0) | ((p1 > 0) << 1) | 0x10 | ((ppu.sprite[i].attr & 0x03) << 2);
+            sprite_priority = (ppu.sprite[i].attr & PPU_SPRITE_PRIORITY) == 0;
+            sprite0_hit = (i == 0 && ppu.sprite_render_has0);
+          }
+        }
+        if (ppu.render_enabled) {
+          ppu.sprite[i].shift_lo <<= 1;
+          ppu.sprite[i].shift_hi <<= 1;
+        }
       }
     }
   }
@@ -1019,14 +1026,12 @@ void ppu_tick()
     ppu_addr(ppu.v);
   }
 
-  if (ppu.mask_delay > 0) {
-    if (--ppu.mask_delay == 0) {
-      bool was_enabled = ppu.render_enabled;
-      ppu.render_enabled = (ppu.mask & PPU_MASK_BACK) || (ppu.mask & PPU_MASK_SPRITE);
-      if (was_enabled && !ppu.render_enabled) {
-        ppu.oam_data = ppu.oam1[ppu.oam_addr1]; // restore oam data from oam2 to oam1
-      }
-    }
+  bool was_enabled = ppu.render_enabled;
+  ppu.render_enabled = ppu.back_enabled || ppu.sprite_enabled;
+  ppu.back_enabled = (ppu.mask & PPU_MASK_BACK);
+  ppu.sprite_enabled = (ppu.mask & PPU_MASK_SPRITE);
+  if (was_enabled && !ppu.render_enabled) {
+    ppu.oam_data = ppu.oam1[ppu.oam_addr1]; // restore oam data from oam2 to oam1
   }
 
   if (ppu.sl == ppu.sl_pre_render && ppu.dot == PPU_DOT_LAST - 1 && (ppu.frame & 1) && ppu.render_enabled && ppu.ntsc) {

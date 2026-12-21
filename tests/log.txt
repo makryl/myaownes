@@ -307,6 +307,7 @@
   OK | 0x25D0BC31 | nes-test-roms/PPU/full_palette/flowing_palette.nes
   OK | 0xBA2EF74D | nes-test-roms/PPU/full_palette/full_palette_smooth.nes
   OK | 0xF191B5B0 | nes-test-roms/PPU/full_palette/full_palette.nes
+  OK | 0xC1863C2A | nes-test-roms/PPU/nes-reset-state-detect/nes_reset_state_detect.nes
   OK | 0x1D8EF9BE | nes-test-roms/PPU/nmi_sync/demo_ntsc.nes
   OK | 0x644FDA4C | nes-test-roms/PPU/nmi_sync/demo_pal.nes
   OK | 0xA35A57E7 | nes-test-roms/PPU/oam_read/oam_read.nes
@@ -346,8 +347,8 @@
   OK | 0xA590A81C | nes-test-roms/PPU/ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes
   OK | 0xB3F44119 | nes-test-roms/PPU/ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes
   OK | 0xDDE50B5E | nes-test-roms/PPU/ppu_vbl_nmi/ppu_vbl_nmi.nes
-  OK | 0x5CE9D52E | nes-test-roms/PPU/scanline/scanline.nes
-  OK | 0x5CE9D52E | nes-test-roms/PPU/scanline-a1/scanline.nes
+  OK | 0xCA59E3B3 | nes-test-roms/PPU/scanline/scanline.nes
+  OK | 0xCA59E3B3 | nes-test-roms/PPU/scanline-a1/scanline.nes
   OK | 0xAC38F2AD | nes-test-roms/PPU/sprite_hit_tests_2005.10.05/01.basics.nes
   OK | 0x3BF08842 | nes-test-roms/PPU/sprite_hit_tests_2005.10.05/02.alignment.nes
   OK | 0xC53BD4BF | nes-test-roms/PPU/sprite_hit_tests_2005.10.05/03.corners.nes
@@ -373,4 +374,4 @@
   OK | 0xE5553CE0 | nes-test-roms/PPU/vbl_nmi_timing/7.nmi_timing.nes
   OK | 0x213C9CD4 | nes-test-roms/PPU/sprite_evaluation_test.nes
   OK | 0x5783538C | nes-test-roms/PPU/sprite_evaluation_test(2).nes
-  OK | 0  / 375 | TOTAL ERRORS
+  OK | 0  / 376 | TOTAL ERRORS

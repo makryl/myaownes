@@ -34,7 +34,7 @@ static TestParams tests[] = {
   { "nes-test-roms/APU/apu_phase_reset/apu_phase_reset.nes", MN_REGION_NTSC, 1, 0, { { 0x60667C09, 600, 0, 0 } } }, //
   { "nes-test-roms/APU/apu_register_activation_test_wip1/apu_register_activation_test.nes", MN_REGION_NTSC, 0, 0, { { 0x23DC9A4B, 10, 0x00, 0 } } }, //
   { "nes-test-roms/APU/apu_reset/4015_cleared.nes", MN_REGION_NTSC, 0, 0, { { 0x03085F30, 20, 0, 0 }, { 0x68020FC4, 20, 0, 1 } } }, //
-  { "nes-test-roms/APU/apu_reset/4017_timing.nes", MN_REGION_NTSC, 0, 0, { { 0x65F6087F, 20, 0, 0 }, { 0x92964251, 20, 0, 1 } } }, //
+  { "nes-test-roms/APU/apu_reset/4017_timing.nes", MN_REGION_NTSC, 0, 0, { { 0x65F6087F, 20, 0, 0 }, { 0x92964251, 21, 0, 1 } } }, //
   { "nes-test-roms/APU/apu_reset/4017_written.nes", MN_REGION_NTSC, 0, 0, { { 0x03085F30, 20, 0, 0 }, { 0x8BECFD90, 20, 0, 1 }, { 0x2421E3A9, 20, 0, 1 } } }, //
   { "nes-test-roms/APU/apu_reset/irq_flag_cleared.nes", MN_REGION_NTSC, 0, 0, { { 0x03085F30, 20, 0, 0 }, { 0x6157F5A6, 20, 0, 1 } } }, //
   { "nes-test-roms/APU/apu_reset/len_ctrs_enabled.nes", MN_REGION_NTSC, 0, 0, { { 0x03085F30, 20, 0, 0 }, { 0xB62FEAE3, 20, 0, 1 } } }, //
@@ -382,6 +382,7 @@ static TestParams tests[] = {
   { "nes-test-roms/PPU/full_palette/flowing_palette.nes", MN_REGION_NTSC, 0, 0, { { 0x25D0BC31, 31, 0, 0 } } }, //
   { "nes-test-roms/PPU/full_palette/full_palette_smooth.nes", MN_REGION_NTSC, 0, 0, { { 0xBA2EF74D, 31, 0, 0 } } }, //
   { "nes-test-roms/PPU/full_palette/full_palette.nes", MN_REGION_NTSC, 0, 0, { { 0xF191B5B0, 31, 0, 0 } } }, //
+  { "nes-test-roms/PPU/nes-reset-state-detect/nes_reset_state_detect.nes", MN_REGION_NTSC, 0, 0, { { 0xC1863C2A, 150, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/nmi_sync/demo_ntsc.nes", MN_REGION_NTSC, 0, 0, { { 0xB9F1DFBA, 29, 0, 0 }, { 0x1D8EF9BE, 1, 0, 0 }, { 0xB9F1DFBA, 1, 0, 0 }, { 0x1D8EF9BE, 1, 0, 0 } } }, //
   { "nes-test-roms/PPU/nmi_sync/demo_pal.nes", MN_REGION_PAL, 0, 0, { { 0x1E9B3479, 45, 0, 0 }, { 0x644FDA4C, 1, 0, 0 }, { 0x1E9B3479, 1, 0, 0 }, { 0x644FDA4C, 1, 0, 0 } } }, //
   { "nes-test-roms/PPU/oam_read/oam_read.nes", MN_REGION_NTSC, 0, 0, { { 0xA35A57E7, 32, 0x00, 0 } } }, //
@@ -439,8 +440,8 @@ static TestParams tests[] = {
   { "nes-test-roms/PPU/ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes", MN_REGION_NTSC, 0, 0, { { 0xA590A81C, 76, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes", MN_REGION_NTSC, 0, 0, { { 0xB3F44119, 142, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/ppu_vbl_nmi/ppu_vbl_nmi.nes", MN_REGION_NTSC, 0, 0, { { 0xDDE50B5E, 1616, 0, 0 } } }, //
-  { "nes-test-roms/PPU/scanline/scanline.nes", MN_REGION_NTSC, 0, 0, { { 0xA9BA69FC, 80, 0, 0 }, { 0x5CE9D52E, 3, 0, 0 } } }, //
-  { "nes-test-roms/PPU/scanline-a1/scanline.nes", MN_REGION_NTSC, 0, 0, { { 0xA9BA69FC, 80, 0, 0 }, { 0x5CE9D52E, 3, 0, 0 } } }, //
+  { "nes-test-roms/PPU/scanline/scanline.nes", MN_REGION_NTSC, 0, 0, { { 0xA9BA69FC, 80, 0, 0 }, { 0xCA59E3B3, 3, 0, 0 } } }, //
+  { "nes-test-roms/PPU/scanline-a1/scanline.nes", MN_REGION_NTSC, 0, 0, { { 0xA9BA69FC, 80, 0, 0 }, { 0xCA59E3B3, 3, 0, 0 } } }, //
   { "nes-test-roms/PPU/sprite_hit_tests_2005.10.05/01.basics.nes", MN_REGION_NTSC, 0, 0, { { 0xAC38F2AD, 33, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/sprite_hit_tests_2005.10.05/02.alignment.nes", MN_REGION_NTSC, 0, 0, { { 0x3BF08842, 31, 0x00, 0 } } }, //
   { "nes-test-roms/PPU/sprite_hit_tests_2005.10.05/03.corners.nes", MN_REGION_NTSC, 0, 0, { { 0xC53BD4BF, 20, 0x00, 0 } } }, //
