@@ -2,7 +2,6 @@
 #include "cpu.h"
 #include "map.h"
 #include "common.h"
-#include <math.h>
 
 #define APU_TRACE_COMMON 0
 #define APU_TRACE_DMC 0
@@ -230,10 +229,24 @@ void mn_apu_test_mode(bool enabled) { apu.test_mode = enabled; }
 static bool apu_is_put_phase() { return (cpu_cyc() & 1); }
 static bool apu_is_get_phase() { return !apu_is_put_phase(); }
 void apu_fast(bool enabled) { apu.fast_mode = enabled; }
+int apu_round(double x) { return (int)(x < 0.0 ? x - 0.5 : x + 0.5); }
+int apu_abs(int x) { return x < 0 ? -x : x; }
+
+double apu_exp(double y)
+{
+  double x = y < 0.0 ? -y : y;
+  double s = 1.0;
+  double t = 1.0;
+  for (int i = 1; i <= 32; i++) {
+    t *= x / (double)i;
+    s += t;
+  }
+  return y < 0.0 ? 1.0 / s : s;
+}
 
 static i64 apu_filter_alpha(double ff, double of)
 {
-  double a = exp(-2.0 * APU_PI * ff / of);
+  double a = apu_exp(-2.0 * APU_PI * ff / of);
   return (i64)(a * (1LL << APU_FILTER_BITS) + 0.5);
 }
 
@@ -272,15 +285,15 @@ static double apu_update_time_target()
       break;
   }
   double target_video_freq = cpu_freq / cpu_cyc_per_frame;
-  double interval = round(apu_video_freq / target_video_freq);
+  int interval = apu_round(apu_video_freq / target_video_freq);
   double reference_freq = interval * target_video_freq;
-  if (fabs(round(apu_video_freq - reference_freq)) > 1.0) {
-    interval = 0.0;
+  if (apu_abs(apu_round(apu_video_freq - reference_freq)) > 1.0) {
+    interval = 0;
   }
-  if (interval > 0.5) {
+  if (interval > 0) {
     target_video_freq = apu_video_freq / interval;
   }
-  apu_dyn.time_target = round(target_video_freq * cpu_cyc_per_frame);
+  apu_dyn.time_target = apu_round(target_video_freq * cpu_cyc_per_frame);
   return target_video_freq;
 }
 
