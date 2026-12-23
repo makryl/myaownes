@@ -7,19 +7,12 @@
 #include "map_mmc.h"
 #include "map_other.h"
 
-enum
-{
-  MAP_PAGE_SHIFT = 10, // 1kb
-  MAP_PAGE_SIZE = 1 << MAP_PAGE_SHIFT,
-  MAP_PAGE_MASK = MAP_PAGE_SIZE - 1,
-};
-
 static struct
 {
-  const u8* cpu_read_page[64];
-  u8* cpu_write_page[64];
-  const u8* ppu_read_page[16];
-  u8* ppu_write_page[16];
+  const u8* cpu_read_page[0x10000 >> MAP_PAGE_CPU_SHIFT];
+  u8* cpu_write_page[0x10000 >> MAP_PAGE_CPU_SHIFT];
+  const u8* ppu_read_page[0x4000 >> MAP_PAGE_PPU_SHIFT];
+  u8* ppu_write_page[0x4000 >> MAP_PAGE_PPU_SHIFT];
 
   map_cpu_cyc_cb cpu_cyc;
   map_cpu_read_cb cpu_read;
@@ -84,35 +77,35 @@ void map_cpu_cyc()
 
 uint map_cpu_read_raw(uint addr, uint val)
 {
-  const u8* page = map_dyn.cpu_read_page[addr >> MAP_PAGE_SHIFT];
+  const u8* page = map_dyn.cpu_read_page[addr >> MAP_PAGE_CPU_SHIFT];
   if (page) {
-    val = page[addr & MAP_PAGE_MASK];
+    val = page[addr & MAP_PAGE_CPU_MASK];
   }
   return val;
 }
 
 void map_cpu_write_raw(uint addr, uint val)
 {
-  u8* page = map_dyn.cpu_write_page[addr >> MAP_PAGE_SHIFT];
+  u8* page = map_dyn.cpu_write_page[addr >> MAP_PAGE_CPU_SHIFT];
   if (page) {
-    page[addr & MAP_PAGE_MASK] = val;
+    page[addr & MAP_PAGE_CPU_MASK] = val;
   }
 }
 
 uint map_ppu_read_raw(uint addr, uint val)
 {
-  const u8* page = map_dyn.ppu_read_page[addr >> MAP_PAGE_SHIFT];
+  const u8* page = map_dyn.ppu_read_page[addr >> MAP_PAGE_PPU_SHIFT];
   if (page) {
-    val = page[addr & MAP_PAGE_MASK];
+    val = page[addr & MAP_PAGE_PPU_MASK];
   }
   return val;
 }
 
 void map_ppu_write_raw(uint addr, uint val)
 {
-  u8* page = map_dyn.ppu_write_page[addr >> MAP_PAGE_SHIFT];
+  u8* page = map_dyn.ppu_write_page[addr >> MAP_PAGE_PPU_SHIFT];
   if (page) {
-    page[addr & MAP_PAGE_MASK] = val;
+    page[addr & MAP_PAGE_PPU_MASK] = val;
   }
 }
 
@@ -168,46 +161,6 @@ void map_clear_pages()
   memset((void*)map_dyn.ppu_write_page, 0, sizeof(map_dyn.ppu_write_page));
 }
 
-static const u8* map_cpu_read_pages(const u8* src, uint src_page, uint dst_page, uint pages)
-{
-  const u8* next = nullptr;
-  for (uint i = 0; i < pages; ++i) {
-    next = src ? src + (size_t)MAP_PAGE_SIZE * (src_page + i) : 0;
-    map_dyn.cpu_read_page[dst_page + i] = next;
-  }
-  return next;
-}
-
-static u8* map_cpu_write_pages(u8* src, uint src_page, uint dst_page, uint pages)
-{
-  u8* next = nullptr;
-  for (uint i = 0; i < pages; ++i) {
-    next = src ? src + (size_t)MAP_PAGE_SIZE * (src_page + i) : 0;
-    map_dyn.cpu_write_page[dst_page + i] = next;
-  }
-  return next;
-}
-
-static const u8* map_ppu_read_pages(const u8* src, uint src_page, uint dst_page, uint pages)
-{
-  const u8* next = nullptr;
-  for (uint i = 0; i < pages; ++i) {
-    next = src ? src + (size_t)MAP_PAGE_SIZE * (src_page + i) : 0;
-    map_dyn.ppu_read_page[dst_page + i] = next;
-  }
-  return next;
-}
-
-static u8* map_ppu_write_pages(u8* src, uint src_page, uint dst_page, uint pages)
-{
-  u8* next = nullptr;
-  for (uint i = 0; i < pages; ++i) {
-    next = src ? src + (size_t)MAP_PAGE_SIZE * (src_page + i) : 0;
-    map_dyn.ppu_write_page[dst_page + i] = next;
-  }
-  return next;
-}
-
 static uint map_page_mask(uint n)
 {
   --n;
@@ -233,72 +186,123 @@ static uint map_page_clamp(uint page, uint size, uint shift)
   return page;
 }
 
+static const u8* map_cpu_read_page(const u8* src, uint src_size, uint src_page, uint dst_page, uint shift)
+{
+  uint pages = (1 << (shift - MAP_PAGE_CPU_SHIFT));
+  const u8* next = nullptr;
+  for (uint i = 0; i < pages; ++i) {
+    uint sp = map_page_clamp(src_page * pages + i, src_size, MAP_PAGE_CPU_SHIFT);
+    next = src ? src + (sp << MAP_PAGE_CPU_SHIFT) : nullptr;
+    map_dyn.cpu_read_page[dst_page * pages + i] = next;
+  }
+  return next;
+}
+
+static u8* map_cpu_write_page(u8* src, uint src_size, uint src_page, uint dst_page, uint shift)
+{
+  uint pages = (1 << (shift - MAP_PAGE_CPU_SHIFT));
+  u8* next = nullptr;
+  for (uint i = 0; i < pages; ++i) {
+    uint sp = map_page_clamp(src_page * pages + i, src_size, MAP_PAGE_CPU_SHIFT);
+    next = src ? src + (sp << MAP_PAGE_CPU_SHIFT) : nullptr;
+    map_dyn.cpu_write_page[dst_page * pages + i] = next;
+  }
+  return next;
+}
+
+static const u8* map_ppu_read_page(const u8* src, uint src_size, uint src_page, uint dst_page, uint shift)
+{
+  uint pages = (1 << (shift - MAP_PAGE_PPU_SHIFT));
+  const u8* next = nullptr;
+  for (uint i = 0; i < pages; ++i) {
+    uint sp = map_page_clamp(src_page * pages + i, src_size, MAP_PAGE_PPU_SHIFT);
+    next = src ? src + (sp << MAP_PAGE_PPU_SHIFT) : nullptr;
+    map_dyn.ppu_read_page[dst_page * pages + i] = next;
+  }
+  return next;
+}
+
+static u8* map_ppu_write_page(u8* src, uint src_size, uint src_page, uint dst_page, uint shift)
+{
+  uint pages = (1 << (shift - MAP_PAGE_PPU_SHIFT));
+  u8* next = nullptr;
+  for (uint i = 0; i < pages; ++i) {
+    uint sp = map_page_clamp(src_page * pages + i, src_size, MAP_PAGE_PPU_SHIFT);
+    next = src ? src + (sp << MAP_PAGE_PPU_SHIFT) : nullptr;
+    map_dyn.ppu_write_page[dst_page * pages + i] = next;
+  }
+  return next;
+}
+
 void map_prg_clear_page(uint dp, uint shift)
 {
-  uint pages = (1 << shift);
-  map_cpu_read_pages(nullptr, 0, dp * pages, pages);
-  map_cpu_write_pages(nullptr, 0, dp * pages, pages);
+  map_cpu_read_page(nullptr, 0, 0, dp, shift);
+  map_cpu_write_page(nullptr, 0, 0, dp, shift);
 }
 
 void map_prg_rom_page(uint sp, uint dp, uint shift)
 {
-  uint pages = (1 << shift);
-  sp = map_page_clamp(sp, map_dyn.rom->prg_rom_size, MAP_PAGE_SHIFT + shift);
-  map_cpu_read_pages(map_dyn.rom->prg_rom, sp * pages, dp * pages, pages);
-  map_cpu_write_pages(nullptr, sp * pages, dp * pages, pages);
+  map_cpu_read_page(map_dyn.rom->prg_rom, map_dyn.rom->prg_rom_size, sp, dp, shift);
+  map_cpu_write_page(nullptr, 0, 0, dp, shift);
 }
 
 void map_prg_ram_page(uint sp, uint dp, uint shift, bool readonly)
 {
-  if (map_dyn.rom->prg_ram_size < MAP_PAGE_SIZE) {
+  if (map_dyn.rom->prg_ram_size < MAP_PAGE_CPU_SIZE) {
     // probably eeprom
   } else {
-    uint pages = (1 << shift);
-    sp = map_page_clamp(sp, map_dyn.rom->prg_ram_size, MAP_PAGE_SHIFT + shift);
-    map_cpu_read_pages(map_dyn.rom->prg_ram, sp * pages, dp * pages, pages);
-    map_cpu_write_pages(readonly ? nullptr : map_dyn.rom->prg_ram, sp * pages, dp * pages, pages);
+    map_cpu_read_page(map_dyn.rom->prg_ram, map_dyn.rom->prg_ram_size, sp, dp, shift);
+    map_cpu_write_page(readonly ? nullptr : map_dyn.rom->prg_ram, map_dyn.rom->prg_ram_size, sp, dp, shift);
   }
+}
+
+void map_chr_rom_page(uint sp, uint dp, uint shift)
+{
+  map_ppu_read_page(map_dyn.rom->chr_rom, map_dyn.rom->chr_rom_size, sp, dp, shift);
+  map_ppu_write_page(nullptr, 0, 0, dp, shift);
+}
+
+void map_chr_ram_page(uint sp, uint dp, uint shift)
+{
+  map_ppu_read_page(map_dyn.rom->chr_ram, map_dyn.rom->chr_ram_size, sp, dp, shift);
+  map_ppu_write_page(map_dyn.rom->chr_ram, map_dyn.rom->chr_ram_size, sp, dp, shift);
 }
 
 void map_chr_page(uint sp, uint dp, uint shift)
 {
-  uint map_pages = (1 << shift);
-  uint rom_pages = (map_dyn.rom->chr_rom_size >> (MAP_PAGE_SHIFT + shift));
+  uint rom_pages = (map_dyn.rom->chr_rom_size >> shift);
   if (sp < rom_pages || map_dyn.rom->chr_ram_size == 0) {
-    sp = map_page_clamp(sp, map_dyn.rom->chr_rom_size, MAP_PAGE_SHIFT + shift);
-    map_ppu_read_pages(map_dyn.rom->chr_rom, sp * map_pages, dp * map_pages, map_pages);
-    map_ppu_write_pages(0, sp * map_pages, dp * map_pages, map_pages);
+    map_chr_rom_page(sp, dp, shift);
   } else {
     sp -= rom_pages;
-    sp = map_page_clamp(sp, map_dyn.rom->chr_ram_size, MAP_PAGE_SHIFT + shift);
-    map_ppu_read_pages(map_dyn.rom->chr_ram, sp * map_pages, dp * map_pages, map_pages);
-    map_ppu_write_pages(map_dyn.rom->chr_ram, sp * map_pages, dp * map_pages, map_pages);
+    map_chr_ram_page(sp, dp, shift);
   }
 }
 
-void map_prg_clear_page_1k(uint dp) { map_prg_clear_page(dp, 0); }
-void map_prg_clear_page_2k(uint dp) { map_prg_clear_page(dp, 1); }
-void map_prg_clear_page_4k(uint dp) { map_prg_clear_page(dp, 2); }
-void map_prg_clear_page_8k(uint dp) { map_prg_clear_page(dp, 3); }
-void map_prg_clear_page_16k(uint dp) { map_prg_clear_page(dp, 4); }
-void map_prg_clear_page_32k(uint dp) { map_prg_clear_page(dp, 5); }
+void map_prg_clear_page_1k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_1K); }
+void map_prg_clear_page_2k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_2K); }
+void map_prg_clear_page_4k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_4K); }
+void map_prg_clear_page_8k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_8K); }
+void map_prg_clear_page_16k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_16K); }
+void map_prg_clear_page_32k(uint dp) { map_prg_clear_page(dp, MAP_PAGE_32K); }
 
-void map_prg_rom_page_1k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 0); };
-void map_prg_rom_page_2k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 1); };
-void map_prg_rom_page_4k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 2); };
-void map_prg_rom_page_8k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 3); };
-void map_prg_rom_page_16k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 4); };
-void map_prg_rom_page_32k(uint sp, uint dp) { map_prg_rom_page(sp, dp, 5); };
+void map_prg_rom_page_1k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_1K); };
+void map_prg_rom_page_2k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_2K); };
+void map_prg_rom_page_4k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_4K); };
+void map_prg_rom_page_8k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_8K); };
+void map_prg_rom_page_16k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_16K); };
+void map_prg_rom_page_32k(uint sp, uint dp) { map_prg_rom_page(sp, dp, MAP_PAGE_32K); };
 
-void map_prg_ram_page_1k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, 0, readonly); };
-void map_prg_ram_page_2k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, 1, readonly); };
-void map_prg_ram_page_4k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, 2, readonly); };
-void map_prg_ram_page_8k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, 3, readonly); };
+void map_prg_ram_page_1k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, MAP_PAGE_1K, readonly); };
+void map_prg_ram_page_2k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, MAP_PAGE_2K, readonly); };
+void map_prg_ram_page_4k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, MAP_PAGE_4K, readonly); };
+void map_prg_ram_page_8k(uint sp, uint dp, bool readonly) { map_prg_ram_page(sp, dp, MAP_PAGE_8K, readonly); };
 
-void map_chr_page_1k(uint sp, uint dp) { map_chr_page(sp, dp, 0); }
-void map_chr_page_2k(uint sp, uint dp) { map_chr_page(sp, dp, 1); }
-void map_chr_page_4k(uint sp, uint dp) { map_chr_page(sp, dp, 2); }
-void map_chr_page_8k(uint sp, uint dp) { map_chr_page(sp, dp, 3); }
+void map_chr_page_512(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_512); }
+void map_chr_page_1k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_1K); }
+void map_chr_page_2k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_2K); }
+void map_chr_page_4k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_4K); }
+void map_chr_page_8k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_8K); }
 
 void map_nt_page(uint sp, uint dp, bool use_chr)
 {
@@ -312,14 +316,14 @@ void map_nt_page(uint sp, uint dp, bool use_chr)
 
 void map_cpu_ciram_page(uint sp, uint dp, bool readonly)
 {
-  map_cpu_read_pages(map.ciram, sp, dp, 1);
-  map_cpu_write_pages(readonly ? nullptr : map.ciram, sp, dp, 1);
+  map_cpu_read_page(map.ciram, sizeof(map.ciram), sp, dp, MAP_PAGE_1K);
+  map_cpu_write_page(readonly ? nullptr : map.ciram, sizeof(map.ciram), sp, dp, MAP_PAGE_1K);
 }
 
 void map_ppu_ciram_page(uint sp, uint dp)
 {
-  map_ppu_read_pages(map.ciram, sp, dp, 1);
-  map_ppu_write_pages(map.ciram, sp, dp, 1);
+  map_ppu_read_page(map.ciram, sizeof(map.ciram), sp, dp, MAP_PAGE_1K);
+  map_ppu_write_page(map.ciram, sizeof(map.ciram), sp, dp, MAP_PAGE_1K);
 }
 
 void map_ciram_page(uint sp, uint dp)
@@ -370,18 +374,10 @@ void map_ciram_four_screen()
 
 static void map_nrom_load()
 {
-  for (uint i = 0; i < 16; ++i) { // ram may have < 16k
-    map_prg_rom_page_1k(i, 32 + i);
-    map_prg_rom_page_1k(-16 + i, 48 + i);
-  }
-
-  for (uint i = 0; i < 8; ++i) { // ram may have < 8k
-    map_prg_ram_page_1k(i, 24 + i, false);
-  }
-
-  for (uint i = 0; i < 8; ++i) { // rom may have < 8k
-    map_chr_page_1k(i, i);
-  }
+  map_prg_rom_page_16k(0, 2);
+  map_prg_rom_page_16k(-1, 3);
+  map_prg_ram_page_8k(0, 3, false);
+  map_chr_page_8k(0, 0);
 
   if (map_dyn.rom->alt_mirror) {
     map_ciram_four_screen();

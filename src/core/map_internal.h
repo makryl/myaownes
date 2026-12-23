@@ -5,6 +5,19 @@
 enum
 {
   MAP_REG_SIZE = 0x100,
+  MAP_PAGE_512 = 9,
+  MAP_PAGE_1K = 10,
+  MAP_PAGE_2K = 11,
+  MAP_PAGE_4K = 12,
+  MAP_PAGE_8K = 13,
+  MAP_PAGE_16K = 14,
+  MAP_PAGE_32K = 15,
+  MAP_PAGE_CPU_SHIFT = MAP_PAGE_1K,
+  MAP_PAGE_CPU_SIZE = 1 << MAP_PAGE_CPU_SHIFT,
+  MAP_PAGE_CPU_MASK = MAP_PAGE_CPU_SIZE - 1,
+  MAP_PAGE_PPU_SHIFT = MAP_PAGE_512,
+  MAP_PAGE_PPU_SIZE = 1 << MAP_PAGE_PPU_SHIFT,
+  MAP_PAGE_PPU_MASK = MAP_PAGE_PPU_SIZE - 1,
 };
 
 typedef void (*map_cpu_cyc_cb)();
@@ -39,6 +52,8 @@ void map_clear_pages();
 void map_prg_clear_page(uint dp, uint shift);
 void map_prg_rom_page(uint sp, uint dp, uint shift);
 void map_prg_ram_page(uint sp, uint dp, uint shift, bool readonly);
+void map_chr_rom_page(uint sp, uint dp, uint shift);
+void map_chr_ram_page(uint sp, uint dp, uint shift);
 void map_chr_page(uint sp, uint dp, uint shift);
 
 void map_nt_page(uint sp, uint dp, bool use_chr);
@@ -70,6 +85,7 @@ void map_prg_ram_page_2k(uint sp, uint dp, bool readonly);
 void map_prg_ram_page_4k(uint sp, uint dp, bool readonly);
 void map_prg_ram_page_8k(uint sp, uint dp, bool readonly);
 
+void map_chr_page_512(uint sp, uint dp);
 void map_chr_page_1k(uint sp, uint dp);
 void map_chr_page_2k(uint sp, uint dp);
 void map_chr_page_4k(uint sp, uint dp);

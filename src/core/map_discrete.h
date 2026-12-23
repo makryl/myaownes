@@ -76,9 +76,7 @@ static void map_discrete_common_update()
     if (reg->prg_size_kb == 16) {
       map_prg_rom_page_16k(src_page, reg->prg_slot + 2);
     } else if (reg->prg_size_kb == 32) {
-      src_page <<= 1;
-      map_prg_rom_page_16k(src_page, 2);
-      map_prg_rom_page_16k(src_page + 1, 3);
+      map_prg_rom_page_32k(src_page, 1);
     }
   }
   if (reg->chr_mask) {
@@ -127,10 +125,6 @@ static void map_discrete_common_load(uint addr_mask, uint addr_val, uint prg_mas
   reg->mirror_mode = mirror_mode;
   reg->bus_conflict = bus_conflict;
   map_set_cpu_write_cb(map_discrete_common_cpu_write);
-  if (prg_size_kb == 32) {
-    map_prg_rom_page_16k(0, 2);
-    map_prg_rom_page_16k(1, 3);
-  }
   map_discrete_common_mirror(mirror_mode, 0);
   map_discrete_common_update();
 }

@@ -1165,6 +1165,7 @@ void map_mmc5_load(bool init)
     map_mmc5_update_prg();
     map_mmc5_update_chr();
     map_mmc5_update_nt();
+    map_mmc5_update_fill();
   }
 }
 
