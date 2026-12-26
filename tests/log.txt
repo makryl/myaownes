@@ -159,7 +159,7 @@
   OK | 0x799851CF | nes-test-roms/CPU/out_timing_test.nes
   OK | 0xD3B664DE | nes-test-roms/Demos/8bitpeoples_-_deadline_console_invitro.nes
   OK | 0x06428147 | nes-test-roms/Demos/midscanline.nes
-  OK | 0x616EB3D8 | nes-test-roms/Demos/scrolltest/scroll.nes
+  OK | 0x66880B6C | nes-test-roms/Demos/scrolltest/scroll.nes
   OK | 0xE8285C45 | nes-test-roms/Demos/stomper/smwstomp.nes
   OK | 0xFA310F74 | nes-test-roms/Input/ControllerStrobeTest.nes
   OK | 0x86C178F5 | nes-test-roms/Input/read_joy3/count_errors_fast.nes
@@ -307,7 +307,7 @@
   OK | 0x25D0BC31 | nes-test-roms/PPU/full_palette/flowing_palette.nes
   OK | 0xBA2EF74D | nes-test-roms/PPU/full_palette/full_palette_smooth.nes
   OK | 0xF191B5B0 | nes-test-roms/PPU/full_palette/full_palette.nes
-  OK | 0xC1863C2A | nes-test-roms/PPU/nes-reset-state-detect/nes_reset_state_detect.nes
+  OK | 0x33EB3417 | nes-test-roms/PPU/nes-reset-state-detect/nes_reset_state_detect.nes
   OK | 0x1D8EF9BE | nes-test-roms/PPU/nmi_sync/demo_ntsc.nes
   OK | 0x644FDA4C | nes-test-roms/PPU/nmi_sync/demo_pal.nes
   OK | 0xA35A57E7 | nes-test-roms/PPU/oam_read/oam_read.nes

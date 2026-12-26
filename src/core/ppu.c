@@ -159,6 +159,7 @@ MN_CACHE_LINE static struct Ppu
   bool read: 1;
   bool write_latch: 1;
   bool render_enabled: 1;
+  bool fetch_enabled: 1;
   bool back_enabled: 1;
   bool sprite_enabled: 1;
   bool odd_frame: 1;
@@ -175,8 +176,8 @@ MN_CACHE_LINE static struct Ppu
 } ppu;
 
 #define ppu_trace(fmt, ...)                                                                                        \
-  mn_tracef("PPU c=%02X m=%02X s=%02X v=%04X t=%04X x=%02X w=%d o=%02X sl=%-3d dot=%-3d cpu_cyc=%-10d  " fmt "\n", \
-            ppu.ctrl, ppu.mask, ppu.status, ppu.v, ppu.t, ppu.x, ppu.write_latch, ppu.oam_data, ppu.sl, ppu.dot,   \
+  mn_tracef("PPU c=%02X m=%02X s=%02X v=%04X t=%04X x=%02X sl=%-3d dot=%-3d frame=%-10d cpu_cyc=%-10d  " fmt "\n", \
+            ppu.ctrl, ppu.mask, ppu.status, ppu.v, ppu.t, ppu.x, ppu.sl, ppu.dot, ppu.frame,                       \
             cpu_cyc() __VA_OPT__(, ) __VA_ARGS__);
 
 uint ppu_size() { return sizeof(ppu); }
@@ -228,7 +229,7 @@ uint ppu_cyc() { return ppu.cyc; }
 uint ppu_dot() { return ppu.dot; }
 uint ppu_sl() { return ppu.sl; }
 bool ppu_vblank() { return ppu.sl >= ppu.sl_vblank && ppu.sl < ppu.sl_pre_render; }
-static bool ppu_render_active() { return ppu.render_enabled && (ppu.sl <= ppu.sl_end || ppu.sl == ppu.sl_pre_render); }
+static bool ppu_render_active() { return ppu.fetch_enabled && (ppu.sl <= ppu.sl_end || ppu.sl == ppu.sl_pre_render); }
 void ppu_fast(bool enabled) { ppu.fast_mode = enabled; }
 
 static uint ppu_pam_addr(uint addr) { return (addr & 0x03) == 0 ? (addr & 0x0F) : (addr & 0x1F); }
@@ -348,16 +349,15 @@ static void ppu_inc_mn()
   }
 }
 
-static bool ppu_inc_oam_addr2()
+static void ppu_inc_oam_addr2()
 {
   if (!ppu.oam_addr2_overflow) {
-    if (++ppu.oam_addr2 == 0x20) {
+    if (ppu.oam_addr2 == 0x1F) {
       ppu.oam_addr2 = 0;
       ppu.oam_addr2_overflow = true;
+    } else {
+      ++ppu.oam_addr2;
     }
-    return true;
-  } else {
-    return false;
   }
 }
 
@@ -568,16 +568,14 @@ static void ppu_clear_sprites()
   ppu.sprite_eval_done = false;
 }
 
-static void ppu_evaluate_sprites_reset()
-{
-  ppu_reset_oam_addr2();
-  ppu.sprite_copy = 0;
-  ppu.sprite_eval_has0 = false;
-  ppu.sprite_eval_first = true;
-}
-
 static void ppu_evaluate_sprites()
 {
+  if (ppu.dot == PPU_DOT_SPRITE_EVAL_BEGIN) {
+    ppu_reset_oam_addr2();
+    ppu.sprite_copy = 0;
+    ppu.sprite_eval_has0 = false;
+    ppu.sprite_eval_first = true;
+  }
   if (ppu.dot & 1) {
     ppu.oam_data = ppu.oam1[ppu.oam_addr1];
     return;
@@ -608,9 +606,10 @@ static void ppu_evaluate_sprites()
       if (is_sprite0) {
         ppu.sprite_eval_has0 = true;
       }
-      if (!ppu_inc_oam_addr2()) {
+      if (ppu.oam_addr2_overflow) {
         ppu.status |= PPU_STATUS_SPRITE_OVERFLOW;
       }
+      ppu_inc_oam_addr2();
       ppu_inc_mn();
       ppu.sprite_copy = 3;
       ++ppu.sprite_eval_count;
@@ -629,6 +628,7 @@ static void ppu_evaluate_sprites()
 static void ppu_fetch_sprites()
 {
   if (ppu.dot == PPU_DOT_SPRITE_BEGIN) {
+    ppu_reset_oam_addr2();
     ppu.sprite_render_has0 = ppu.sprite_eval_has0;
     // ppu.sprite_render_count = 0;
   } else if (ppu.dot == PPU_DOT_SPRITE_END) {
@@ -647,33 +647,32 @@ static void ppu_fetch_sprites()
         ppu_inc_oam_addr2();
       }
       ppu.oam_data = ppu.oam2[ppu.oam_addr2];
-      uint next_sl = (ppu.sl & 0xFF) + 1; // NES bug: pre-render sl 261 masked
-      ppu.sprite_y = next_sl - ppu.oam_data - 1;
       break;
     }
     case 1: {
       ppu_addr_hi(ppu_nt_addr());
       ppu_read(); // unused NT
+      ppu.sprite_y = (ppu.sl & 0xFF) - ppu.oam2[ppu.oam_addr2]; // NES bug: pre-render sl 261 masked
       ppu_inc_oam_addr2();
       ppu.oam_data = ppu.oam2[ppu.oam_addr2];
-      ppu.sprite_tile = ppu.oam_data;
+      break;
+    }
+    case 2: {
+      ppu_addr(ppu_nt_addr());
+      ppu.sprite_tile = ppu.oam2[ppu.oam_addr2];
+      ppu_inc_oam_addr2();
+      ppu.oam_data = ppu.oam2[ppu.oam_addr2];
+      ppu.sprite[i].attr = ppu.oam_data;
+      ppu.sprite_flip_horiz = (ppu.oam_data & PPU_SPRITE_FLIP_HORIZ);
       if (ppu.ctrl & PPU_CTRL_SPRITE_SIZE) {
         ppu.nt = (ppu.sprite_tile & 1) ? 0x1000 : 0x0000;
       } else {
         ppu.nt = (ppu.ctrl & PPU_CTRL_SPRITE_NAMETABLE) ? 0x1000 : 0x0000;
       }
-      break;
-    }
-    case 2: {
-      ppu_addr(ppu_nt_addr());
-      ppu_inc_oam_addr2();
-      ppu.oam_data = ppu.oam2[ppu.oam_addr2];
-      ppu.sprite[i].attr = ppu.oam_data;
-      ppu.sprite_flip_horiz = (ppu.oam_data & PPU_SPRITE_FLIP_HORIZ);
-      if (ppu.oam_data & PPU_SPRITE_FLIP_VERT) {
-        ppu.sprite_y = (ppu.sprite_height - 1) - ppu.sprite_y;
-      }
       if (i < ppu.sprite_eval_count) {
+        if (ppu.oam_data & PPU_SPRITE_FLIP_VERT) {
+          ppu.sprite_y = (ppu.sprite_height - 1) - ppu.sprite_y;
+        }
         if (ppu.ctrl & PPU_CTRL_SPRITE_SIZE) {
           ppu.nt |= ((ppu.sprite_tile & 0xFE) << 4) + (ppu.sprite_y >= 8 ? ppu.sprite_y + 8 : ppu.sprite_y);
         } else {
@@ -747,7 +746,6 @@ static void ppu_fetch_sprites_finish()
   for (uint i = 0; i < 8; ++i) {
     ppu.sprite[i].shift_x = ppu.sprite_x[i] - ppu.sprite_shift_x;
   }
-  ppu_reset_oam_addr2();
 }
 
 static void ppu_fetch_unused()
@@ -783,19 +781,14 @@ static void ppu_fetch()
 {
   if (ppu.dot == PPU_DOT_ZERO) {
     ppu_fetch_unused();
-    ppu_oam_corrupt(ppu.oam_addr2, 0); // NES bug: oam may corrupt if addr-s not zero
   }
   if ((ppu.dot >= PPU_DOT_BEGIN && ppu.dot < PPU_DOT_SPRITE_EVAL_BEGIN)) {
-    ppu_clear_sprites();
-  } else if (ppu.dot >= PPU_DOT_SPRITE_EVAL_BEGIN && ppu.dot <= PPU_DOT_END) {
-    if (ppu.dot == PPU_DOT_SPRITE_EVAL_BEGIN) {
-      ppu_evaluate_sprites_reset();
+    if (ppu.sl != ppu.sl_pre_render) {
+      ppu_clear_sprites();
     }
+  } else if (ppu.dot >= PPU_DOT_SPRITE_EVAL_BEGIN && ppu.dot <= PPU_DOT_END) {
     if (ppu.sl != ppu.sl_pre_render) {
       ppu_evaluate_sprites();
-    }
-    if (ppu.dot == PPU_DOT_END) { // todo: reset oam_addr2 on 255 or 256?
-      ppu_reset_oam_addr2();
     }
   } else if (ppu.dot >= PPU_DOT_SPRITE_BEGIN && ppu.dot <= PPU_DOT_SPRITE_END) {
     ppu_fetch_sprites();
@@ -966,6 +959,9 @@ void ppu_tick()
   if (ppu.sl == ppu.sl_pre_render && ppu.dot == PPU_DOT_ZERO) {
     ppu.status &= ~(PPU_STATUS_SPRITE0_HIT | PPU_STATUS_SPRITE_OVERFLOW);
     ppu_reg_bus_decay();
+    if (render_active) {
+      ppu_oam_corrupt(ppu.oam_addr2, ppu.oam_addr1 >> 3);
+    }
   }
 
   if (ppu.sl == ppu.sl_pre_render && ppu.dot == PPU_DOT_BEGIN) {
@@ -1026,11 +1022,12 @@ void ppu_tick()
     ppu_addr(ppu.v);
   }
 
-  bool was_enabled = ppu.render_enabled;
+  bool was_enabled = ppu.fetch_enabled;
+  ppu.fetch_enabled = ppu.render_enabled;
   ppu.render_enabled = ppu.back_enabled || ppu.sprite_enabled;
   ppu.back_enabled = (ppu.mask & PPU_MASK_BACK);
   ppu.sprite_enabled = (ppu.mask & PPU_MASK_SPRITE);
-  if (was_enabled && !ppu.render_enabled) {
+  if (was_enabled && !ppu.fetch_enabled) {
     ppu.oam_data = ppu.oam1[ppu.oam_addr1]; // restore oam data from oam2 to oam1
   }
 
