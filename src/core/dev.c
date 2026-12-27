@@ -519,7 +519,7 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
     if (chr_ext == 0x0F) {
       chr_rom_size = (1ull << (h.chr_pages >> 2)) * ((h.chr_pages & 0x03) * 2 + 1);
     } else {
-      chr_rom_size = (h.chr_pages | (chr_ext << 4)) * NES_CHR_PAGE_SIZE;
+      chr_rom_size = (h.chr_pages | (chr_ext << 8)) * NES_CHR_PAGE_SIZE;
     }
 
     uint prg_ram_shift = h.prg_ram_size & 0x0F;
@@ -573,8 +573,8 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
 
   memset(prg_ram, 0, ram_size);
   if (sram_path && sram_path[0] && (prg_sram_size || chr_sram_size)) {
-    FILE* sram_file = fopen(sram_path, "rb");
-    if (sram_file) {
+    FILE* f = fopen(sram_path, "rb");
+    if (f) {
       bool has_error = false;
       if (prg_sram_size) {
         if (fread(prg_ram, 1, prg_sram_size, f) != prg_sram_size) {
