@@ -43,10 +43,12 @@ void map_ppu_write_raw(uint addr, uint val);
 
 void* map_reg();
 u8* map_ciram();
+u8* map_exram();
 uint map_reg_read(uint idx);
 void map_reg_write(uint idx, uint val);
 void map_irq(bool enabled);
 void map_cpu_irq();
+void map_exram_size(uint size);
 void map_clear_pages();
 
 void map_prg_clear_page(uint dp, uint shift);
@@ -55,6 +57,9 @@ void map_prg_ram_page(uint sp, uint dp, uint shift, bool readonly);
 void map_chr_rom_page(uint sp, uint dp, uint shift);
 void map_chr_ram_page(uint sp, uint dp, uint shift);
 void map_chr_page(uint sp, uint dp, uint shift);
+
+void map_cpu_exram_page(uint sp, uint dp, uint shift);
+void map_ppu_exram_page(uint sp, uint dp, uint shift);
 
 void map_nt_page(uint sp, uint dp, bool use_chr);
 void map_cpu_ciram_page(uint sp, uint dp, bool readonly);

@@ -27,10 +27,12 @@ static struct
 
 static struct
 {
-  u8 ciram[0x1000];
-  u8 reg[MAP_REG_SIZE];
   bool apu_irq: 1;
   bool irq: 1;
+  uint exram_size;
+  MN_CACHE_LINE u8 reg[MAP_REG_SIZE];
+  MN_CACHE_LINE u8 ciram[0x1000];
+  MN_CACHE_LINE u8 exram[0x2000];
 } map;
 
 void map_set_cpu_cyc_cb(map_cpu_cyc_cb cb) { map_dyn.cpu_cyc = cb; }
@@ -43,13 +45,15 @@ void map_set_ppu_write_cb(map_ppu_write_cb cb) { map_dyn.ppu_write = cb; }
 
 void* map_reg() { return map.reg; }
 u8* map_ciram() { return map.ciram; }
+u8* map_exram() { return map.exram; }
 uint map_reg_read(uint idx) { return ((uint*)map.reg)[idx]; }
 void map_reg_write(uint idx, uint val) { ((uint*)map.reg)[idx] = val; }
 mn_rom mn_rom_get() { return map_dyn.rom; }
-uint map_size() { return sizeof(map); }
+uint map_size() { return sizeof(map) - sizeof(map.exram) + map.exram_size; }
 void* map_data() { return &map; }
 bool map_ready() { return map_dyn.rom && !map_dyn.rom->mapper_error; }
 void map_cpu_irq() { cpu_irq(map.apu_irq || map.irq); }
+void map_exram_size(uint size) { map.exram_size = size; }
 
 void map_irq(bool enabled)
 {
@@ -303,6 +307,18 @@ void map_chr_page_1k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_1K); }
 void map_chr_page_2k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_2K); }
 void map_chr_page_4k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_4K); }
 void map_chr_page_8k(uint sp, uint dp) { map_chr_page(sp, dp, MAP_PAGE_8K); }
+
+void map_cpu_exram_page(uint sp, uint dp, uint shift)
+{
+  map_cpu_read_page(map.exram, map.exram_size, sp, dp, shift);
+  map_cpu_write_page(map.exram, map.exram_size, sp, dp, shift);
+}
+
+void map_ppu_exram_page(uint sp, uint dp, uint shift)
+{
+  map_ppu_read_page(map.exram, map.exram_size, sp, dp, shift);
+  map_ppu_write_page(map.exram, map.exram_size, sp, dp, shift);
+}
 
 void map_nt_page(uint sp, uint dp, bool use_chr)
 {
