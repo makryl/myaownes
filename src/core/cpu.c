@@ -158,11 +158,14 @@ static uint cpu_read_addr_raw(uint addr, bool trace)
     map_cpu_internal(addr, val);
     return val;
   } else if (addr < 0x4020) {
+    uint val = 0;
     if (addr == 0x4016 || addr == 0x4017) {
-      return dev_bus_read(addr, cpu.external_open_bus, trace);
+      val = dev_bus_read(addr, cpu.external_open_bus, trace);
     } else {
-      return apu_bus_read(addr, addr == 0x4015 ? cpu.internal_open_bus : cpu.external_open_bus, trace);
+      val = apu_bus_read(addr, addr == 0x4015 ? cpu.internal_open_bus : cpu.external_open_bus, trace);
     }
+    map_cpu_internal(addr, val);
+    return val;
   } else {
     return map_cpu_read(addr, cpu.external_open_bus, trace);
   }
@@ -208,12 +211,12 @@ static void cpu_write_addr_direct(uint addr, uint val)
     if (addr == 0x4014) {
       cpu.oam_dma_addr = val << 8;
       cpu.oam_dma_trig = true;
-      map_cpu_internal(addr, val);
     } else if (addr == 0x4016) {
       dev_bus_write(addr, val);
     } else {
       apu_bus_write(addr, val);
     }
+    map_cpu_internal(addr, val);
   } else {
     map_cpu_write(addr, val);
   }
