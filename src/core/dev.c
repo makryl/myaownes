@@ -493,12 +493,6 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
     return nullptr;
   }
 
-  if (h.prg_pages == 0) {
-    mn_errorf("no rom_pages in %s\n", rom_path);
-    fclose(f);
-    return nullptr;
-  }
-
   bool is_v2 = (h.mapper_sig2 & 0x0C) == 0x08;
 
   uint prg_rom_size = 0;
@@ -543,6 +537,12 @@ mn_rom mn_rom_load(const char* rom_path, const char* sram_path)
 
     prg_sram_size = (h.mapper_flags & NES_FLAG_BATTERY) ? prg_ram_size : 0;
     chr_sram_size = 0;
+  }
+
+  if (prg_rom_size == 0) {
+    mn_errorf("no prg rom in %s\n", rom_path);
+    fclose(f);
+    return nullptr;
   }
 
   uint rom_size = prg_rom_size + chr_rom_size;
