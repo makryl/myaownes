@@ -4,6 +4,7 @@
 #include "map_namco.h"
 #include "map_sunsoft.h"
 #include "map_taito.h"
+#include "map_rainbow.h"
 #include "map_vrc.h"
 
 typedef struct
@@ -860,6 +861,7 @@ bool map_other_load(bool init)
     case 207: map_taito_x1005a_load(); break;
     case 210: map_namco_175_340_load(); break;
     case 552: map_taito_x1017_load(); break;
+    case 682: map_rainbow_load(init); break;
     default: return false;
   }
   return true;
