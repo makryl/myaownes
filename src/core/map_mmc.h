@@ -680,15 +680,14 @@ typedef struct
   u8 irq_latch;
   u8 irq_enabled;
   u8 irq_status;
-  u8 irq_counter;
+  u8 irq_sl_counter;
+  u8 irq_fetch_counter;
   u8 irq_inframe_filter_on;
   u8 irq_inframe_filter_off;
   u8 mul_a;
   u8 mul_b;
   u8 sprite_size;
   u8 render_enabled;
-  u8 nt_fetch_count;
-  u8 is_fetch_back;
   u8 ext_last;
 } map_mmc5;
 static_assert(sizeof(map_mmc5) <= MAP_REG_SIZE);
@@ -831,7 +830,7 @@ static void map_mmc5_irq_cancel()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   reg->irq_status = 0;
-  reg->irq_counter = 0;
+  reg->irq_sl_counter = 0;
   map_irq(false);
 }
 
@@ -1005,20 +1004,6 @@ static bool map_mmc5_cpu_read(uint addr, uint* val, bool trace)
   return false;
 }
 
-static void map_mmc5_ppu_addr(uint)
-{
-  map_mmc5* reg = (map_mmc5*)map_reg();
-  bool chr_alt = false;
-  if (reg->sprite_size) {
-    bool is_rendering = (reg->irq_status & 0x40) && reg->render_enabled;
-    chr_alt = is_rendering ? reg->is_fetch_back : reg->chr_alt_last;
-  }
-  if (chr_alt != reg->chr_alt) {
-    reg->chr_alt = chr_alt;
-    map_mmc5_update_chr();
-  }
-}
-
 static void map_mmc5_ppu_read_chr_4k(uint bank_4k, uint addr, uint* val)
 {
   mn_rom rom = mn_rom_get();
@@ -1040,51 +1025,48 @@ static bool map_mmc5_ppu_read(uint addr, uint* val)
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   reg->irq_inframe_filter_off = 0;
-  if (reg->irq_inframe_filter_on >= 2) {
-    if (reg->irq_inframe_filter_on == 2) {
-      reg->nt_fetch_count = 5;
-    }
-    if (reg->irq_status & 0x40) {
-      if (++reg->irq_counter == reg->irq_latch) {
-        reg->irq_status |= 0x80;
-        if (reg->irq_enabled) {
-          map_irq(true);
-        }
-      }
-    } else {
-      reg->irq_status |= 0x40;
-      reg->irq_counter = 0;
-      reg->vert_split_y = reg->vert_split_scroll;
-    }
-  }
-  bool is_rendering = (reg->irq_status & 0x40) && reg->render_enabled;
+  ++reg->irq_fetch_counter;
   bool is_2XXX = (addr & 0x3000) == 0x2000;
-  uint bg_x = 0;
-  if (is_2XXX) {
-    reg->is_fetch_back = (reg->nt_fetch_count < 68 || reg->nt_fetch_count >= 84);
-    bg_x = (reg->nt_fetch_count < 68) ? (reg->nt_fetch_count >> 1)
-         : (reg->nt_fetch_count < 88) ? ((reg->nt_fetch_count - 84) >> 1)
-                                      : 32;
-    if (reg->nt_fetch_count == 84) {
-      reg->vert_split_y = reg->vert_split_y == 239 ? 0 : ((reg->vert_split_y + 1) & 0xFF);
-    }
-    ++reg->nt_fetch_count;
-    if (addr == reg->irq_last_addr) {
-      ++reg->irq_inframe_filter_on;
-    } else {
-      reg->irq_inframe_filter_on = 0;
+  if (is_2XXX && addr == reg->irq_last_addr) {
+    if (++reg->irq_inframe_filter_on == 2) {
+      reg->irq_fetch_counter = 0;
+      if (reg->irq_status & 0x40) {
+        if (++reg->irq_sl_counter == reg->irq_latch) {
+          reg->irq_status |= 0x80;
+          if (reg->irq_enabled) {
+            map_irq(true);
+          }
+        }
+      } else {
+        reg->irq_status |= 0x40;
+        reg->irq_sl_counter = 0;
+        reg->vert_split_y = reg->vert_split_scroll;
+      }
     }
   } else {
     reg->irq_inframe_filter_on = 0;
   }
   reg->irq_last_addr = addr;
-  if (is_rendering && reg->is_fetch_back) {
+  if (reg->irq_fetch_counter == 160) {
+    reg->vert_split_y = reg->vert_split_y == 239 ? 0 : ((reg->vert_split_y + 1) & 0xFF);
+  }
+  bool is_rendering = (reg->irq_status & 0x40) && reg->render_enabled;
+  bool is_bg = (reg->irq_fetch_counter < 128 || reg->irq_fetch_counter >= 160);
+  bool chr_alt = !reg->sprite_size ? false : is_rendering ? is_bg : reg->chr_alt_last;
+  if (chr_alt != reg->chr_alt) {
+    reg->chr_alt = chr_alt;
+    map_mmc5_update_chr();
+  }
+  if (is_rendering && is_bg) {
     u8* exram = map_ciram() + 0x800;
     bool vert_split_enabled = (reg->vert_split_mode & 0x80);
     if (vert_split_enabled && reg->ext_mode < 2) {
       if (is_2XXX) {
-        uint count = reg->vert_split_mode & 0x1F;
         bool side = (reg->vert_split_mode & 0x40) != 0;
+        uint count = (reg->vert_split_mode & 0x1F);
+        uint bg_x = (reg->irq_fetch_counter < 128) ? (reg->irq_fetch_counter >> 2) + 2
+                  : (reg->irq_fetch_counter < 168) ? ((reg->irq_fetch_counter - 160) >> 2)
+                                                   : -1;
         reg->vert_split_active = (bg_x < 32) && (side ? (bg_x >= count) : (bg_x < count));
         if (reg->vert_split_active) {
           uint bg_y = reg->vert_split_y >> 3;
@@ -1129,7 +1111,7 @@ static bool map_mmc5_ppu_read(uint addr, uint* val)
 static void map_mmc5_cpu_cyc()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
-  if (++reg->irq_inframe_filter_off >= 3) {
+  if (++reg->irq_inframe_filter_off == 3) {
     reg->irq_status &= ~0x40;
   }
 }
@@ -1142,7 +1124,7 @@ static void map_mmc5_cpu_internal(uint addr, uint val)
     case 0x2001: reg->render_enabled = (val & 0x18); break; // todo: irq_cancel() or irq_counter=0 on disable?
     case 0x2002:
       if (val & 0x80) {
-        reg->irq_counter = 0;
+        reg->irq_sl_counter = 0;
       }
       break;
     // case 0x2005: break; // todo: val & 7 unknown
@@ -1157,7 +1139,6 @@ void map_mmc5_load(bool init)
   map_set_cpu_read_cb(map_mmc5_cpu_read);
   map_set_cpu_write_cb(map_mmc5_cpu_write);
   map_set_cpu_internal_cb(map_mmc5_cpu_internal);
-  map_set_ppu_addr_cb(map_mmc5_ppu_addr);
   map_set_ppu_read_cb(map_mmc5_ppu_read);
   if (init) {
     map_mmc5_reset();
