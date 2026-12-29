@@ -171,34 +171,22 @@ static void map_rainbow_update_nt()
     uint ctrl = reg->nt_ctrl[i];
     uint sp = reg->nt_page[i];
     uint dp = 8 + i;
-    if (ctrl & 0x20) { // fill mode
-      map_ciram_page(3, dp);
-    } else {
-      switch (ctrl >> 6) {
-        case 0: map_ciram_page(sp & 1, dp); break;
-        case 1:
-          map_chr_ram_page(sp, dp, MAP_PAGE_1K);
-          map_chr_ram_page(sp, dp + 4, MAP_PAGE_1K);
-          break;
-        case 2:
-          map_ppu_exram_page(sp & 3, dp, MAP_PAGE_1K);
-          map_ppu_exram_page(sp & 3, dp + 4, MAP_PAGE_1K);
-          break;
-        case 3:
-          map_chr_rom_page(sp, dp, MAP_PAGE_1K);
-          map_chr_rom_page(sp, dp + 4, MAP_PAGE_1K);
-          break;
-      }
+    switch (ctrl >> 6) {
+      case 0: map_ciram_page(sp & 1, dp); break;
+      case 1:
+        map_chr_ram_page(sp, dp, MAP_PAGE_1K);
+        map_chr_ram_page(sp, dp + 4, MAP_PAGE_1K);
+        break;
+      case 2:
+        map_ppu_exram_page(sp & 3, dp, MAP_PAGE_1K);
+        map_ppu_exram_page(sp & 3, dp + 4, MAP_PAGE_1K);
+        break;
+      case 3:
+        map_chr_rom_page(sp, dp, MAP_PAGE_1K);
+        map_chr_rom_page(sp, dp + 4, MAP_PAGE_1K);
+        break;
     }
   }
-}
-
-static void map_rainbow_update_fill()
-{
-  map_rainbow* reg = (map_rainbow*)map_reg();
-  u8* page3 = map_ciram() + 0xC00;
-  memset(page3, reg->fill_tile, 0x3C0);
-  memset(page3 + 0x3C0, reg->fill_attr * 0x55, 0x40);
 }
 
 static void map_rainbow_update_fpga()
@@ -269,14 +257,8 @@ static bool map_rainbow_cpu_write(uint addr, uint val)
       map_rainbow_update_chr();
       return true;
     case 0x4121: reg->bg_ext_hi = (val & 0x1F); return true;
-    case 0x4124:
-      reg->fill_tile = val;
-      map_rainbow_update_fill();
-      return true;
-    case 0x4125:
-      reg->fill_attr = (val & 3);
-      map_rainbow_update_fill();
-      return true;
+    case 0x4124: reg->fill_tile = val; return true;
+    case 0x4125: reg->fill_attr = (val & 3); return true;
     case 0x4126:
     case 0x4127:
     case 0x4128:
@@ -526,15 +508,23 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
       if (ext_addr < 0x3C0) {
         uint nt_page = ((addr >> 10) & 3);
         reg->ext_ctrl = reg->nt_ctrl[nt_page];
-        if (reg->ext_ctrl & 3) {
+        if (reg->ext_ctrl & 0x20) {
+          *val = reg->fill_tile;
+          return true;
+        } else if (reg->ext_ctrl & 3) {
           uint ext_page = ((reg->ext_ctrl >> 2) & 3);
           ext_addr |= (ext_page << 10);
           reg->ext_byte = map_exram()[ext_addr];
         }
-      } else if (reg->ext_ctrl & 1) {
-        uint ext_attr = (reg->ext_byte >> 6);
-        *val = ext_attr * 0x55;
-        return true;
+      } else {
+        if (reg->ext_ctrl & 0x20) {
+          *val = reg->fill_attr * 0x55;
+          return true;
+        } else if (reg->ext_ctrl & 1) {
+          uint ext_attr = (reg->ext_byte >> 6);
+          *val = ext_attr * 0x55;
+          return true;
+        }
       }
     } else if (addr < 0x2000 && (reg->ext_ctrl & 2)) {
       uint ext_page = (reg->bg_ext_hi << 6) | (reg->ext_byte & 0x3F);
@@ -639,6 +629,5 @@ void map_rainbow_load(bool init)
   map_rainbow_update_prg();
   map_rainbow_update_chr();
   map_rainbow_update_nt();
-  map_rainbow_update_fill();
   map_rainbow_update_fpga();
 }
