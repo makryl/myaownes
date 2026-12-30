@@ -853,6 +853,7 @@ static void map_mmc5_reset()
   map_mmc5_update_prg();
   map_mmc5_update_chr();
   map_mmc5_update_nt();
+  map_mmc5_update_fill();
 }
 
 static bool map_mmc5_cpu_write(uint addr, uint val)
@@ -978,9 +979,17 @@ static bool map_mmc5_cpu_read(uint addr, uint* val, bool trace)
   }
   switch (addr) {
     case 0xFFFA:
-    case 0xFFFB: map_mmc5_irq_cancel(); return false; // NMI
+    case 0xFFFB: // NMI
+      if (!trace) {
+        map_mmc5_irq_cancel();
+      }
+      return false;
     case 0xFFFC:
-    case 0xFFFD: map_mmc5_reset(); return false; // Reset
+    case 0xFFFD: // Reset
+      if (!trace) {
+        map_mmc5_reset();
+      }
+      return false;
     case 0x5204: {
       bool m2_vs_cpu_a0 = false; // todo:?
       *val = reg->irq_status | m2_vs_cpu_a0;
