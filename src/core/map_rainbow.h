@@ -57,8 +57,17 @@ typedef struct
   u8 nt_page[4];
   u8 sp_ext_lo[0x40];
   u8 sprite_size;
-  u8 ext_ctrl;
-  u8 ext_byte;
+  u8 ext_bg_ctrl;
+  u8 ext_bg_byte;
+  u8 ext_sp_addr1;
+  u8 ext_sp_addr2;
+  u8 oam_slow_page;
+  u8 oam_ext_page;
+  u8 oam_limit;
+  u8 oam_slow_active;
+  u8 oam_ext_active;
+  u8 oam_addr;
+  u8 oam_y[0x40];
 } map_rainbow;
 static_assert(sizeof(map_rainbow) <= MAP_REG_SIZE);
 
@@ -202,6 +211,38 @@ static void map_rainbow_update_irq()
   reg->irq_status = ((reg->irq_ppu_enabled && reg->irq_ppu_pending) << 7)
                   | ((reg->irq_cpu_enabled && reg->irq_cpu_pending) << 6) | reg->irq_wifi_pending;
   map_irq(reg->irq_status);
+}
+
+static void map_rainbow_read_ext(uint page, uint addr, uint* val, uint shift)
+{
+  map_rainbow* reg = (map_rainbow*)map_reg();
+  mn_rom rom = mn_rom_get();
+  uint ext_addr = (page << shift) | (addr & ((1 << shift) - 1));
+  uint chip = (reg->chr_ctrl >> 6);
+  const u8* mem = nullptr;
+  uint size = 0;
+  switch (chip) {
+    case 0:
+      mem = rom->chr_rom;
+      size = rom->chr_rom_size;
+      break;
+    case 1:
+      mem = rom->chr_ram;
+      size = rom->chr_ram_size;
+      break;
+    case 2:
+      mem = map_exram();
+      size = 0x1000;
+      break;
+    case 3:
+      mem = map_ciram();
+      size = 0x800;
+      break;
+  }
+  ext_addr &= size - 1;
+  if (mem && ext_addr < size) {
+    *val = mem[ext_addr];
+  }
 }
 
 static bool map_rainbow_cpu_write(uint addr, uint val)
@@ -386,15 +427,9 @@ static bool map_rainbow_cpu_write(uint addr, uint val)
       // todo: audio
       return true;
     case 0x4240: reg->sp_ext_hi = (val & 7); return true;
-    case 0x4241:
-      // todo: OAM slow update
-      return true;
-    case 0x4242:
-      // todo: OAM ext update
-      return true;
-    case 0x4243:
-      // todo: OAM sprite limit
-      return true;
+    case 0x4241: reg->oam_slow_page = (val & 7); return true;
+    case 0x4242: reg->oam_ext_page = (val & 7); return true;
+    case 0x4243: reg->oam_limit = (val & 0x3F); return true;
   }
   return false;
 }
@@ -435,8 +470,16 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
     case 0x4190: *val = reg->wifi_ctrl; return true;
     case 0x4191: /* wifi rx ready/ack */ return true;
     case 0x4192: /* wifi tx sent/send */ return true;
-    case 0x4280: /* oam slow update */ return true;
-    case 0x4282: /* oam ext update */ return true;
+    case 0x4280:
+      if (!trace && !reg->oam_ext_active) {
+        reg->oam_slow_active = true;
+      }
+      break;
+    case 0x4282:
+      if (!trace && !reg->oam_slow_active) {
+        reg->oam_ext_active = true;
+      }
+      break;
     case 0xFFFA:
       if (reg->vec_ctrl & 1) {
         *val = reg->vec_nmi_lo;
@@ -462,13 +505,51 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
       }
       return false;
   }
+  if (reg->oam_slow_active) {
+    if (addr >= 0x4280 && addr <= 0x47FF) {
+      uint p = addr - 0x4280;
+      uint i = p / 5;
+      if (i < (reg->oam_limit + 1) * 4) {
+        switch (p % 5) {
+          case 0: *val = 0xA9; break; // LDA #XX
+          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_slow_page << 8) + i, *val); break;
+          case 2: *val = 0x8D; break; // STA $2004
+          case 3: *val = 0x04; break;
+          case 4: *val = 0x20; break;
+        }
+      } else {
+        *val = 0x60; // RTS
+      }
+      return true;
+    } else if (!trace) {
+      reg->oam_slow_active = false;
+    }
+  } else if (reg->oam_ext_active) {
+    if (addr >= 0x4282 && addr <= 0x47FF) {
+      uint p = addr - 0x4282;
+      uint i = p / 5;
+      if (i < reg->oam_limit + 1) {
+        switch (p % 5) {
+          case 0: *val = 0xA9; break; // LDA #XX
+          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_ext_page << 8) + i * 4, *val); break;
+          case 2: *val = 0x8D; break; // STA $42XX
+          case 3: *val = i; break;
+          case 4: *val = 0x42; break;
+        }
+      } else {
+        *val = 0x60; // RTS
+      }
+      return true;
+    } else if (!trace) {
+      reg->oam_ext_active = false;
+    }
+  }
   return false;
 }
 
 static bool map_rainbow_ppu_read(uint addr, uint* val)
 {
   map_rainbow* reg = (map_rainbow*)map_reg();
-  mn_rom rom = mn_rom_get();
   reg->irq_ppu_filter_off = 0;
   ++reg->irq_ppu_fetch_counter;
   bool is_2XXX = (addr & 0x3000) == 0x2000;
@@ -476,6 +557,8 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
     if (++reg->irq_ppu_filter_on == 2) {
       reg->irq_ppu_hblank = false;
       reg->irq_ppu_fetch_counter = 0;
+      reg->ext_sp_addr1 = 0xFF;
+      reg->ext_sp_addr2 = 0xFF;
       if (reg->irq_ppu_in_frame) {
         ++reg->irq_ppu_sl_counter;
       } else {
@@ -507,57 +590,46 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
       uint ext_addr = (addr & 0x3FF);
       if (ext_addr < 0x3C0) {
         uint nt_page = ((addr >> 10) & 3);
-        reg->ext_ctrl = reg->nt_ctrl[nt_page];
-        if (reg->ext_ctrl & 0x20) {
+        reg->ext_bg_ctrl = reg->nt_ctrl[nt_page];
+        if (reg->ext_bg_ctrl & 0x20) {
           *val = reg->fill_tile;
           return true;
-        } else if (reg->ext_ctrl & 3) {
-          uint ext_page = ((reg->ext_ctrl >> 2) & 3);
+        } else if (reg->ext_bg_ctrl & 3) {
+          uint ext_page = ((reg->ext_bg_ctrl >> 2) & 3);
           ext_addr |= (ext_page << 10);
-          reg->ext_byte = map_exram()[ext_addr];
+          reg->ext_bg_byte = map_exram()[ext_addr];
         }
       } else {
-        if (reg->ext_ctrl & 0x20) {
+        if (reg->ext_bg_ctrl & 0x20) {
           *val = reg->fill_attr * 0x55;
           return true;
-        } else if (reg->ext_ctrl & 1) {
-          uint ext_attr = (reg->ext_byte >> 6);
+        } else if (reg->ext_bg_ctrl & 1) {
+          uint ext_attr = (reg->ext_bg_byte >> 6);
           *val = ext_attr * 0x55;
           return true;
         }
       }
-    } else if (addr < 0x2000 && (reg->ext_ctrl & 2)) {
-      uint ext_page = (reg->bg_ext_hi << 6) | (reg->ext_byte & 0x3F);
-      uint ext_addr = (ext_page << 12) | (addr & 0xFFF);
-      uint chip = (reg->chr_ctrl >> 6);
-      const u8* mem = nullptr;
-      uint size = 0;
-      switch (chip) {
-        case 0:
-          mem = rom->chr_rom;
-          size = rom->chr_rom_size;
-          break;
-        case 1:
-          mem = rom->chr_ram;
-          size = rom->chr_ram_size;
-          break;
-        case 2:
-          mem = map_exram();
-          size = 0x1000;
-          break;
-        case 3:
-          mem = map_ciram();
-          size = 0x800;
-          break;
-      }
-      ext_addr &= size - 1;
-      if (mem && ext_addr < size) {
-        *val = mem[ext_addr];
-      }
+    } else if (addr < 0x2000 && (reg->ext_bg_ctrl & 2)) {
+      uint ext_page = (reg->bg_ext_hi << 6) | (reg->ext_bg_byte & 0x3F);
+      map_rainbow_read_ext(ext_page, addr, val, MAP_PAGE_4K);
       return true;
     }
-  } else { // fetch sprites
-    // todo: extended sprites
+  } else { // sprites
+    if (addr < 0x2000 && (reg->chr_ctrl & 0x20)) {
+      uint addr2 = (reg->irq_ppu_fetch_counter - 128) >> 2;
+      uint height = reg->sprite_size ? 16 : 8;
+      while (reg->ext_sp_addr2 != addr2 && ((reg->ext_sp_addr1 + 1) & 0xFF) < 64) {
+        uint y = reg->oam_y[++reg->ext_sp_addr1];
+        if (reg->irq_ppu_sl_counter >= y && reg->irq_ppu_sl_counter < y + height) {
+          ++reg->ext_sp_addr2;
+        }
+      }
+      if (reg->ext_sp_addr2 == addr2) {
+        uint ext_page = (reg->sp_ext_hi << 6) | (reg->sp_ext_lo[reg->ext_sp_addr1] & 0x3F);
+        map_rainbow_read_ext(ext_page, addr, val, reg->sprite_size ? MAP_PAGE_8K : MAP_PAGE_4K);
+        return true;
+      }
+    }
   }
   return false;
 }
@@ -589,13 +661,13 @@ static void map_rainbow_cpu_internal(uint addr, uint val)
   map_rainbow* reg = (map_rainbow*)map_reg();
   switch (addr) {
     case 0x2000: reg->sprite_size = (val & 0x20); break;
-    // case 0x2003: reg->oam_addr = val; break;
-    // case 0x2004:
-    //   if ((reg->oam_addr & 0x03) == 0) {
-    //     reg->oam_pos_y[reg->oam_addr >> 2] = val;
-    //   }
-    //   ++reg->oam_addr;
-    //   break;
+    case 0x2003: reg->oam_addr = val; break;
+    case 0x2004:
+      if ((reg->oam_addr & 0x03) == 0) {
+        reg->oam_y[reg->oam_addr >> 2] = val;
+      }
+      ++reg->oam_addr;
+      break;
     case 0x4011:
       if (reg->irq_cpu_ack_4011) {
         reg->irq_cpu_pending = false;
