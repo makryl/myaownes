@@ -12,14 +12,14 @@ typedef struct
   u8 sp_ext_hi;
   u8 fill_tile;
   u8 fill_attr;
-  u8 nt_win_ctrl;
-  u8 nt_win_page;
-  u8 win_tile_start;
-  u8 win_tile_stop;
-  u8 win_pos_start;
-  u8 win_pos_stop;
-  u8 win_coarse_x;
-  u8 win_fine_y;
+  u8 win_ctrl;
+  u8 win_page;
+  u8 win_x_start;
+  u8 win_x_stop;
+  u8 win_y_start;
+  u8 win_y_stop;
+  u8 win_scroll_x;
+  u8 win_scroll_y;
   u8 fpga_page;
   u16 fpga_addr;
   u8 fpga_inc;
@@ -314,8 +314,8 @@ static bool map_rainbow_cpu_write(uint addr, uint val)
       reg->nt_ctrl[addr - 0x412A] = val;
       map_rainbow_update_nt();
       return true;
-    case 0x412E: reg->nt_win_page = val; return true;
-    case 0x412F: reg->nt_win_ctrl = val; return true;
+    case 0x412E: reg->win_page = (val & 3); return true;
+    case 0x412F: reg->win_ctrl = val; return true;
     case 0x4130:
     case 0x4131:
     case 0x4132:
@@ -395,12 +395,12 @@ static bool map_rainbow_cpu_write(uint addr, uint val)
     case 0x416D: reg->vec_nmi_lo = val; return true;
     case 0x416E: reg->vec_irq_hi = val; return true;
     case 0x416F: reg->vec_irq_lo = val; return true;
-    case 0x4170: reg->win_tile_start = (val & 0x1F); return true;
-    case 0x4171: reg->win_tile_stop = (val & 0x1F); return true;
-    case 0x4172: reg->win_pos_start = val; return true;
-    case 0x4173: reg->win_pos_stop = val; return true;
-    case 0x4174: reg->win_coarse_x = (val & 0x1F); return true;
-    case 0x4175: reg->win_fine_y = val; return true;
+    case 0x4170: reg->win_x_start = (val & 0x1F); return true;
+    case 0x4171: reg->win_x_stop = (val & 0x1F); return true;
+    case 0x4172: reg->win_y_start = val; return true;
+    case 0x4173: reg->win_y_stop = val; return true;
+    case 0x4174: reg->win_scroll_x = (val & 0x1F); return true;
+    case 0x4175: reg->win_scroll_y = val > 239 ? 239 : val; return true;
     case 0x4190: reg->wifi_ctrl = (val & 3); return true;
     case 0x4191:
     case 0x4192:
@@ -581,44 +581,78 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
     map_rainbow_update_irq();
   }
   bool is_bg = (reg->irq_ppu_fetch_counter < 128 || reg->irq_ppu_fetch_counter >= 160);
-  // todo: window split
-  // uint bg_x = (reg->irq_ppu_fetch_counter < 128) ? (reg->irq_ppu_fetch_counter >> 2) + 2
-  //           : (reg->irq_ppu_fetch_counter < 168) ? ((reg->irq_ppu_fetch_counter - 160) >> 2)
-  //                                                : 32;
   if (is_bg) {
+    bool is_win = false;
+    uint win_x = 0;
+    uint win_y = 0;
+    if (reg->chr_ctrl & 0x10) {
+      uint bg_y = (reg->irq_ppu_fetch_counter < 128) ? reg->irq_ppu_sl_counter - 1 : reg->irq_ppu_sl_counter;
+      uint bg_x = (reg->irq_ppu_fetch_counter < 128) ? (reg->irq_ppu_fetch_counter >> 2) + 2
+                : (reg->irq_ppu_fetch_counter < 168) ? ((reg->irq_ppu_fetch_counter - 160) >> 2)
+                                                     : 32;
+      bool in_y = reg->win_y_start <= reg->win_y_stop ? bg_y >= reg->win_y_start && bg_y <= reg->win_y_stop
+                                                      : bg_y >= reg->win_y_start || bg_y <= reg->win_y_stop;
+      bool in_x = reg->win_x_start <= reg->win_x_stop ? bg_x >= reg->win_x_start && bg_x <= reg->win_x_stop
+                                                      : bg_x >= reg->win_x_start || bg_x <= reg->win_x_stop;
+      if (in_y && in_x && bg_y < 240 && bg_x < 32) {
+        is_win = true;
+        win_x = (bg_x + reg->win_scroll_x) & 0x1F;
+        win_y = (bg_y + reg->win_scroll_y) % 240;
+      }
+    }
     if (is_2XXX) {
       uint ext_addr = (addr & 0x3FF);
       if (ext_addr < 0x3C0) {
         uint nt_page = ((addr >> 10) & 3);
-        reg->ext_bg_ctrl = reg->nt_ctrl[nt_page];
+        reg->ext_bg_ctrl = is_win ? reg->win_ctrl : reg->nt_ctrl[nt_page];
         if (reg->ext_bg_ctrl & 0x20) {
           *val = reg->fill_tile;
           return true;
-        } else if (reg->ext_bg_ctrl & 3) {
+        }
+        uint nt_addr = is_win ? (((win_y >> 3) << 5) | win_x) : ext_addr;
+        if (reg->ext_bg_ctrl & 3) {
           uint ext_page = ((reg->ext_bg_ctrl >> 2) & 3);
-          ext_addr |= (ext_page << 10);
-          reg->ext_bg_byte = map_exram()[ext_addr];
+          reg->ext_bg_byte = map_exram()[(ext_page << 10) | nt_addr];
+        }
+        if (is_win) {
+          *val = map_exram()[(reg->win_page << 10) | nt_addr];
+          return true;
         }
       } else {
         if (reg->ext_bg_ctrl & 0x20) {
           *val = reg->fill_attr * 0x55;
           return true;
-        } else if (reg->ext_bg_ctrl & 1) {
+        }
+        if (reg->ext_bg_ctrl & 1) {
           uint ext_attr = (reg->ext_bg_byte >> 6);
           *val = ext_attr * 0x55;
           return true;
         }
+        if (is_win) {
+          uint at_addr = 0x3C0 | ((win_y >> 5) << 3) | (win_x >> 2);
+          uint attr = map_exram()[(reg->win_page << 10) | at_addr];
+          uint shift = ((win_y & 0x10) >> 2) | (win_x & 2);
+          *val = ((attr >> shift) & 3) * 0x55;
+          return true;
+        }
       }
-    } else if (addr < 0x2000 && (reg->ext_bg_ctrl & 2)) {
-      uint ext_page = (reg->bg_ext_hi << 6) | (reg->ext_bg_byte & 0x3F);
-      map_rainbow_read_ext(ext_page, addr, val, MAP_PAGE_4K);
-      return true;
+    } else if (addr < 0x2000) {
+      uint chr_addr = is_win ? ((addr & ~7) | (win_y & 7)) : addr;
+      if (reg->ext_bg_ctrl & 2) {
+        uint ext_page = (reg->bg_ext_hi << 6) | (reg->ext_bg_byte & 0x3F);
+        map_rainbow_read_ext(ext_page, chr_addr, val, MAP_PAGE_4K);
+        return true;
+      }
+      if (is_win) {
+        *val = map_ppu_read_raw(chr_addr, *val);
+        return true;
+      }
     }
   } else { // sprites
     if (addr < 0x2000 && (reg->chr_ctrl & 0x20)) {
       uint addr2 = (reg->irq_ppu_fetch_counter - 128) >> 2;
       uint height = reg->sprite_size ? 16 : 8;
-      while (reg->ext_sp_addr2 != addr2 && ((reg->ext_sp_addr1 + 1) & 0xFF) < 64) {
+      while (reg->ext_sp_addr2 != addr2 && reg->ext_sp_addr1 != 63) {
         uint y = reg->oam_y[++reg->ext_sp_addr1];
         if (reg->irq_ppu_sl_counter >= y && reg->irq_ppu_sl_counter < y + height) {
           ++reg->ext_sp_addr2;
