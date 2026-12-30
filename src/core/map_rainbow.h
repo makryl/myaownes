@@ -47,7 +47,6 @@ typedef struct
   u8 irq_cpu_ack_periodic;
   u8 irq_cpu_ack_4011;
   u8 irq_cpu_pending;
-  u8 irq_cpu_status;
   u8 irq_wifi_pending;
   u8 irq_status;
   u8 wifi_ctrl;
@@ -211,6 +210,54 @@ static void map_rainbow_update_irq()
   reg->irq_status = ((reg->irq_ppu_enabled && reg->irq_ppu_pending) << 7)
                   | ((reg->irq_cpu_enabled && reg->irq_cpu_pending) << 6) | reg->irq_wifi_pending;
   map_irq(reg->irq_status);
+}
+
+static void map_rainbow_reset()
+{
+  map_rainbow* reg = (map_rainbow*)map_reg();
+
+  reg->prg_ctrl = 0;
+  reg->prg_page[2] = 0;
+
+  reg->chr_ctrl = 0;
+  reg->chr_page[0] = 0;
+
+  reg->nt_page[0] = 0;
+  reg->nt_page[1] = 0;
+  reg->nt_page[2] = 1;
+  reg->nt_page[3] = 1;
+  reg->nt_ctrl[0] = 0;
+  reg->nt_ctrl[1] = 0;
+  reg->nt_ctrl[2] = 0;
+  reg->nt_ctrl[3] = 0;
+
+  reg->win_page = 0;
+  reg->win_ctrl = 0x80;
+
+  reg->oam_slow_page = 7;
+  reg->oam_ext_page = 6;
+  reg->oam_slow_active = false;
+  reg->oam_ext_active = false;
+
+  reg->irq_ppu_enabled = false;
+  reg->irq_ppu_pending = false;
+  reg->irq_ppu_offset = 135;
+
+  reg->irq_cpu_enabled = false;
+  reg->irq_cpu_pending = false;
+  reg->irq_cpu_ack_periodic = false;
+  reg->irq_cpu_ack_4011 = false;
+
+  reg->vec_ctrl = 0;
+  reg->wifi_ctrl = 0;
+
+  // todo: $41A9	$00	Disable EXP6/EXP9 outputs and disable IPCM (Increment PCM)
+  // todo: $41AA	$0F	Set default master volume
+
+  map_rainbow_update_prg();
+  map_rainbow_update_chr();
+  map_rainbow_update_nt();
+  map_rainbow_update_fpga();
 }
 
 static void map_rainbow_read_ext(uint page, uint addr, uint* val, uint shift)
@@ -468,8 +515,8 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
     }
     case 0x4161: *val = reg->irq_status; return true;
     case 0x4190: *val = reg->wifi_ctrl; return true;
-    case 0x4191: /* wifi rx ready/ack */ return true;
-    case 0x4192: /* wifi tx sent/send */ return true;
+    case 0x4191: /* todo: wifi rx ready/ack */ return true;
+    case 0x4192: /* todo: wifi tx sent/send */ return true;
     case 0x4280:
       if (!trace && !reg->oam_ext_active) {
         reg->oam_slow_active = true;
@@ -492,6 +539,12 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
         return true;
       }
       return false;
+    case 0xFFFC:
+    case 0xFFFD:
+      if (!trace) {
+        map_rainbow_reset();
+      }
+      return false;
     case 0xFFFE:
       if (reg->vec_ctrl & 2) {
         *val = reg->vec_irq_lo;
@@ -505,44 +558,42 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
       }
       return false;
   }
-  if (reg->oam_slow_active) {
-    if (addr >= 0x4280 && addr <= 0x47FF) {
-      uint p = addr - 0x4280;
-      uint i = p / 5;
-      if (i < (reg->oam_limit + 1) * 4) {
-        switch (p % 5) {
-          case 0: *val = 0xA9; break; // LDA #XX
-          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_slow_page << 8) + i, *val); break;
-          case 2: *val = 0x8D; break; // STA $2004
-          case 3: *val = 0x04; break;
-          case 4: *val = 0x20; break;
-        }
-      } else {
-        *val = 0x60; // RTS
+  if (reg->oam_slow_active && addr >= 0x4280 && addr <= 0x47FF) {
+    uint p = addr - 0x4280;
+    uint i = p / 5;
+    if (i < (reg->oam_limit + 1) * 4) {
+      switch (p % 5) {
+        case 0: *val = 0xA9; break; // LDA #XX
+        case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_slow_page << 8) + i, *val); break;
+        case 2: *val = 0x8D; break; // STA $2004
+        case 3: *val = 0x04; break;
+        case 4: *val = 0x20; break;
       }
-      return true;
-    } else if (!trace) {
-      reg->oam_slow_active = false;
-    }
-  } else if (reg->oam_ext_active) {
-    if (addr >= 0x4282 && addr <= 0x47FF) {
-      uint p = addr - 0x4282;
-      uint i = p / 5;
-      if (i < reg->oam_limit + 1) {
-        switch (p % 5) {
-          case 0: *val = 0xA9; break; // LDA #XX
-          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_ext_page << 8) + i * 4, *val); break;
-          case 2: *val = 0x8D; break; // STA $42XX
-          case 3: *val = i; break;
-          case 4: *val = 0x42; break;
-        }
-      } else {
-        *val = 0x60; // RTS
+    } else {
+      *val = 0x60; // RTS
+      if (!trace) {
+        reg->oam_slow_active = false;
       }
-      return true;
-    } else if (!trace) {
-      reg->oam_ext_active = false;
     }
+    return true;
+  } else if (reg->oam_ext_active && addr >= 0x4282 && addr <= 0x47FF) {
+    uint p = addr - 0x4282;
+    uint i = p / 5;
+    if (i < reg->oam_limit + 1) {
+      switch (p % 5) {
+        case 0: *val = 0xA9; break; // LDA #XX
+        case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_ext_page << 8) + i * 4, *val); break;
+        case 2: *val = 0x8D; break; // STA $42XX
+        case 3: *val = i; break;
+        case 4: *val = 0x42; break;
+      }
+    } else {
+      *val = 0x60; // RTS
+      if (!trace) {
+        reg->oam_ext_active = false;
+      }
+    }
+    return true;
   }
   return false;
 }
@@ -659,7 +710,7 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
         }
       }
       if (reg->ext_sp_addr2 == addr2) {
-        uint ext_page = (reg->sp_ext_hi << 6) | (reg->sp_ext_lo[reg->ext_sp_addr1] & 0x3F);
+        uint ext_page = (reg->sp_ext_hi << 8) | reg->sp_ext_lo[reg->ext_sp_addr1];
         map_rainbow_read_ext(ext_page, addr, val, reg->sprite_size ? MAP_PAGE_8K : MAP_PAGE_4K);
         return true;
       }
@@ -723,17 +774,11 @@ void map_rainbow_load(bool init)
   map_set_ppu_read_cb(map_rainbow_ppu_read);
 
   if (init) {
-    map_rainbow_cpu_write(0x4128, 0x01);
-    map_rainbow_cpu_write(0x4129, 0x01);
-    map_rainbow_cpu_write(0x412F, 0x80);
-    map_rainbow_cpu_write(0x4153, 0x87);
-    map_rainbow_cpu_write(0x41AA, 0x0F);
-    map_rainbow_cpu_write(0x4241, 0x07);
-    map_rainbow_cpu_write(0x4242, 0x06);
+    map_rainbow_reset();
+  } else {
+    map_rainbow_update_prg();
+    map_rainbow_update_chr();
+    map_rainbow_update_nt();
+    map_rainbow_update_fpga();
   }
-
-  map_rainbow_update_prg();
-  map_rainbow_update_chr();
-  map_rainbow_update_nt();
-  map_rainbow_update_fpga();
 }
