@@ -515,8 +515,8 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
     }
     case 0x4161: *val = reg->irq_status; return true;
     case 0x4190: *val = reg->wifi_ctrl; return true;
-    case 0x4191: /* todo: wifi rx ready/ack */ return true;
-    case 0x4192: /* todo: wifi tx sent/send */ return true;
+    case 0x4191: *val = 0; return true; // todo: wifi rx ready/ack
+    case 0x4192: *val = 0x80; return true; // todo: wifi tx sent/send
     case 0x4280:
       if (!trace && !reg->oam_ext_active) {
         reg->oam_slow_active = true;
