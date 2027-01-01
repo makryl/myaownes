@@ -63,8 +63,8 @@ typedef struct
   u8 oam_slow_page;
   u8 oam_ext_page;
   u8 oam_limit;
-  u8 oam_slow_active;
-  u8 oam_ext_active;
+  u8 oam_slow_lock;
+  u8 oam_ext_proc;
   u8 oam_addr;
   u8 oam_y[0x40];
 } map_rainbow;
@@ -236,8 +236,8 @@ static void map_rainbow_reset()
 
   reg->oam_slow_page = 7;
   reg->oam_ext_page = 6;
-  reg->oam_slow_active = false;
-  reg->oam_ext_active = false;
+  reg->oam_slow_lock = false;
+  reg->oam_ext_proc = false;
 
   reg->irq_ppu_enabled = false;
   reg->irq_ppu_pending = false;
@@ -518,13 +518,18 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
     case 0x4191: *val = 0; return true; // todo: wifi rx ready/ack
     case 0x4192: *val = 0x80; return true; // todo: wifi tx sent/send
     case 0x4280:
-      if (!trace && !reg->oam_ext_active) {
-        reg->oam_slow_active = true;
+      if (!trace) {
+        reg->oam_slow_lock = true;
+        reg->oam_ext_proc = false;
       }
       break;
     case 0x4282:
-      if (!trace && !reg->oam_slow_active) {
-        reg->oam_ext_active = true;
+      if (!trace) {
+        if (reg->oam_slow_lock) {
+          reg->oam_slow_lock = false;
+        } else {
+          reg->oam_ext_proc = true;
+        }
       }
       break;
     case 0xFFFA:
@@ -558,42 +563,44 @@ static bool map_rainbow_cpu_read(uint addr, uint* val, bool trace)
       }
       return false;
   }
-  if (reg->oam_slow_active && addr >= 0x4280 && addr <= 0x47FF) {
-    uint p = addr - 0x4280;
-    uint i = p / 5;
-    if (i < (reg->oam_limit + 1) * 4) {
-      switch (p % 5) {
-        case 0: *val = 0xA9; break; // LDA #XX
-        case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_slow_page << 8) + i, *val); break;
-        case 2: *val = 0x8D; break; // STA $2004
-        case 3: *val = 0x04; break;
-        case 4: *val = 0x20; break;
-      }
-    } else {
-      *val = 0x60; // RTS
-      if (!trace) {
-        reg->oam_slow_active = false;
-      }
-    }
-    return true;
-  } else if (reg->oam_ext_active && addr >= 0x4282 && addr <= 0x47FF) {
-    uint p = addr - 0x4282;
-    uint i = p / 5;
-    if (i < reg->oam_limit + 1) {
-      switch (p % 5) {
-        case 0: *val = 0xA9; break; // LDA #XX
-        case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_ext_page << 8) + i * 4, *val); break;
-        case 2: *val = 0x8D; break; // STA $42XX
-        case 3: *val = i; break;
-        case 4: *val = 0x42; break;
-      }
-    } else {
-      *val = 0x60; // RTS
-      if (!trace) {
-        reg->oam_ext_active = false;
+  if (!reg->oam_ext_proc) {
+    if (addr >= 0x4280 && addr <= 0x47FF) {
+      uint p = addr - 0x4280;
+      uint i = p / 5;
+      uint end = (reg->oam_limit + 1) * 4;
+      if (i < end) {
+        switch (p % 5) {
+          case 0: *val = 0xA9; break; // LDA #XX
+          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_slow_page << 8) + i, *val); break;
+          case 2: *val = 0x8D; break; // STA $2004
+          case 3: *val = 0x04; break;
+          case 4: *val = 0x20; break;
+        }
+        return true;
+      } else if (i == end) {
+        *val = 0x60; // RTS
+        return true;
       }
     }
-    return true;
+  } else {
+    if (addr >= 0x4282 && addr <= 0x47FF) {
+      uint p = addr - 0x4282;
+      uint i = p / 5;
+      uint end = reg->oam_limit + 1;
+      if (i < end) {
+        switch (p % 5) {
+          case 0: *val = 0xA9; break; // LDA #XX
+          case 1: *val = map_cpu_read_raw(0x4800 + (reg->oam_ext_page << 8) + i * 4, *val); break;
+          case 2: *val = 0x8D; break; // STA $42XX
+          case 3: *val = i; break;
+          case 4: *val = 0x42; break;
+        }
+        return true;
+      } else if (i == end) {
+        *val = 0x60; // RTS
+        return true;
+      }
+    }
   }
   return false;
 }
