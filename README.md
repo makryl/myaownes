@@ -98,4 +98,4 @@ Some ideas and reminders for future:
 
 This software distributed under Zlib license: [LICENSE.txt](LICENSE.txt).
 
-Copyright (C) 2026-2026 Maksim Krylosov <aequiternus@gmail.com>
+Copyright (C) 2026-2027 Maksim Krylosov <aequiternus@gmail.com>
