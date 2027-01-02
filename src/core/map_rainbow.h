@@ -647,7 +647,7 @@ static bool map_rainbow_ppu_read(uint addr, uint* val)
       uint bg_y = (reg->irq_ppu_fetch_counter < 128) ? reg->irq_ppu_sl_counter : reg->irq_ppu_sl_counter + 1;
       uint bg_x = (reg->irq_ppu_fetch_counter < 128) ? (reg->irq_ppu_fetch_counter >> 2) + 2
                 : (reg->irq_ppu_fetch_counter < 168) ? ((reg->irq_ppu_fetch_counter - 160) >> 2)
-                                                     : 32;
+                                                     : -1;
       bool in_y = reg->win_y_start <= reg->win_y_stop ? bg_y >= reg->win_y_start && bg_y <= reg->win_y_stop
                                                       : bg_y >= reg->win_y_start || bg_y <= reg->win_y_stop;
       bool in_x = reg->win_x_start <= reg->win_x_stop ? bg_x >= reg->win_x_start && bg_x <= reg->win_x_stop
@@ -730,6 +730,7 @@ static void map_rainbow_cpu_cyc()
 {
   map_rainbow* reg = (map_rainbow*)map_reg();
   if (++reg->irq_ppu_filter_off == 3) {
+    reg->irq_ppu_filter_on = 0;
     reg->irq_ppu_in_frame = false;
     reg->irq_ppu_hblank = false;
     reg->irq_ppu_pending = false;

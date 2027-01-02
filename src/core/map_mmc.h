@@ -1121,6 +1121,7 @@ static void map_mmc5_cpu_cyc()
 {
   map_mmc5* reg = (map_mmc5*)map_reg();
   if (++reg->irq_inframe_filter_off == 3) {
+    reg->irq_inframe_filter_on = 0;
     reg->irq_status &= ~0x40;
   }
 }
