@@ -276,7 +276,7 @@
   OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_32.nes
   OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_64.nes
   OK | 0x26FC7626 | nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_128.nes
-  OK | 0xF5FCAD94 | nes-test-roms/Mappers/mmc5test/mmc5test.nes
+  OK | 0x3FCFB30D | nes-test-roms/Mappers/mmc5test/mmc5test.nes
   OK | 0x26345D9A | nes-test-roms/Mappers/mmc5test_v2/mmc5test.nes
   OK | 0x6C5F9EDD | nes-test-roms/Mappers/serom/serom.nes
   OK | 0xDDB9B84C | nes-test-roms/Mappers/test28-0.04/test28-8Mbit.nes

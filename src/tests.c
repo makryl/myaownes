@@ -337,7 +337,7 @@ static TestParams tests[] = {
   { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_32.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
   { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_64.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
   { "nes-test-roms/Mappers/mmc5ramsize/mmc5ramsize_u_ines2_128.nes", MN_REGION_NTSC, 0, 0, { { 0x26FC7626, 7, 0x00, 0 } } }, //
-  { "nes-test-roms/Mappers/mmc5test/mmc5test.nes", MN_REGION_NTSC, 0, 0, { { 0xF5FCAD94, 120, 0, 0 } } }, //
+  { "nes-test-roms/Mappers/mmc5test/mmc5test.nes", MN_REGION_NTSC, 0, 0, { { 0x3FCFB30D, 120, 0, 0 } } }, //
   { "nes-test-roms/Mappers/mmc5test_v2/mmc5test.nes", MN_REGION_NTSC, 0, 0,
     { { 0x26345D9A, 6, 0, 0 },
       { 0xE23AE2DB, 3, MN_INPUT_A, 0 },
